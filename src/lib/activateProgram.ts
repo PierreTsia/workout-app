@@ -4,12 +4,22 @@ import { supabase } from "@/lib/supabase"
  * Make `programId` the user's single active program, deactivating whichever
  * program is currently active. Honours the `programs_active_unique` partial
  * index (one active program per user) and is a no-op when `programId` is
- * already active. See ADR 0036.
+ * already active. A Program Draft with 0 workout day is refused — a program is
+ * never active with 0 day (ADR 0036).
  */
 export async function activateProgram(
   userId: string,
   programId: string,
 ): Promise<{ oldProgramId: string | null; newProgramId: string; changed: boolean }> {
+  const { count, error: countError } = await supabase
+    .from("workout_days")
+    .select("id", { count: "exact", head: true })
+    .eq("program_id", programId)
+  if (countError) throw countError
+  if ((count ?? 0) === 0) {
+    throw new Error("Cannot activate a program with no workout day")
+  }
+
   const { data: current } = await supabase
     .from("programs")
     .select("id")
