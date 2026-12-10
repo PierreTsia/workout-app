@@ -11,7 +11,10 @@ import { createTestI18n } from "@/test/utils"
 import { hasProgramAtom, hasProgramLoadingAtom } from "@/store/atoms"
 import { OnboardingGuard } from "./OnboardingGuard"
 
-function renderGuard(atoms: { hasProgram: boolean; loading: boolean }) {
+function renderGuard(
+  atoms: { hasProgram: boolean; loading: boolean },
+  initialEntry = "/",
+) {
   const store = createStore()
   store.set(hasProgramAtom, atoms.hasProgram)
   store.set(hasProgramLoadingAtom, atoms.loading)
@@ -26,7 +29,7 @@ function renderGuard(atoms: { hasProgram: boolean; loading: boolean }) {
       <JotaiProvider store={store}>
         <QueryClientProvider client={queryClient}>
           <I18nextProvider i18n={i18nInstance}>
-            <MemoryRouter initialEntries={["/"]}>
+            <MemoryRouter initialEntries={[initialEntry]}>
               {children}
             </MemoryRouter>
           </I18nextProvider>
@@ -39,6 +42,7 @@ function renderGuard(atoms: { hasProgram: boolean; loading: boolean }) {
     <Routes>
       <Route element={<OnboardingGuard />}>
         <Route path="/" element={<p>Dashboard</p>} />
+        <Route path="/builder/:programId" element={<p>Builder</p>} />
       </Route>
       <Route path="/onboarding" element={<p>Onboarding</p>} />
     </Routes>,
@@ -60,5 +64,10 @@ describe("OnboardingGuard", () => {
   it("renders nothing while loading", () => {
     const { container } = renderGuard({ hasProgram: false, loading: true })
     expect(container.querySelector("p")).toBeNull()
+  })
+
+  it("lets a user with no program reach the builder (draft authoring)", () => {
+    renderGuard({ hasProgram: false, loading: false }, "/builder/p-1")
+    expect(screen.getByText("Builder")).toBeInTheDocument()
   })
 })

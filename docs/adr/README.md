@@ -81,3 +81,5 @@ references — use the slug.
 | 0032 | Accepted | 2026-10-20 | The in-session anchor rides its own column, never the Prescription Snapshot | [0032-progression-anchor-reps.md](./0032-progression-anchor-reps.md) |
 | 0033 | Accepted | 2026-10-20 | The plateau exit triggers on prescription stagnation, not on `PLATEAU` | [0033-plateau-exit-triggered-by-prescription-stall.md](./0033-plateau-exit-triggered-by-prescription-stall.md) |
 | 0034 | Accepted | 2026-10-21 | The prescribed load comes from a Load Ladder, not a constant increment | [0034-load-ladder-constrains-prescribed-load.md](./0034-load-ladder-constrains-prescribed-load.md) |
+| 0035 | Accepted | 2026-10-22 | MCP `locale` argument and display localization | [0035-mcp-locale-argument-and-display-localization.md](./0035-mcp-locale-argument-and-display-localization.md) |
+| 0036 | Accepted | 2026-12-10 | A Program is never active with 0 workout days; blank creation yields an inactive Program Draft | [0036-program-draft-active-iff-day.md](./0036-program-draft-active-iff-day.md) |

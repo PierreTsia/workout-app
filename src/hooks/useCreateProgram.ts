@@ -1,11 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useAtomValue } from "jotai"
-import { getDefaultStore } from "jotai"
 import { supabase } from "@/lib/supabase"
-import { invalidateProgramIntentQueries } from "@/lib/programScore/queryKeys"
-import { authAtom, hasProgramAtom, activeProgramIdAtom } from "@/store/atoms"
-
-const store = getDefaultStore()
+import { authAtom } from "@/store/atoms"
 
 export function useCreateProgram() {
   const user = useAtomValue(authAtom)
@@ -15,20 +11,14 @@ export function useCreateProgram() {
     mutationFn: async ({ name }: { name: string }) => {
       if (!user) throw new Error("Not authenticated")
 
-      const { error: deactivateError } = await supabase
-        .from("programs")
-        .update({ is_active: false })
-        .eq("user_id", user.id)
-        .eq("is_active", true)
-
-      if (deactivateError) throw deactivateError
-
+      // A blank program is a Program Draft: inactive until its first workout
+      // day (ADR 0036). It never replaces the user's current active program.
       const { data, error } = await supabase
         .from("programs")
         .insert({
           user_id: user.id,
           name,
-          is_active: true,
+          is_active: false,
           template_id: null,
         })
         .select("id")
@@ -37,13 +27,8 @@ export function useCreateProgram() {
       if (error) throw error
       return data.id as string
     },
-    onSuccess: (programId) => {
-      store.set(hasProgramAtom, true)
-      store.set(activeProgramIdAtom, programId)
-      qc.invalidateQueries({ queryKey: ["workout-days"] })
-      qc.invalidateQueries({ queryKey: ["active-program"] })
+    onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["user-programs"] })
-      invalidateProgramIntentQueries(qc)
     },
   })
 }

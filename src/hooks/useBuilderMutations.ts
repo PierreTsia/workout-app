@@ -1,16 +1,19 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useAtomValue } from "jotai"
+import { getDefaultStore, useAtomValue } from "jotai"
 import { supabase } from "@/lib/supabase"
+import { activateProgram } from "@/lib/activateProgram"
 import { deriveDurationRangeMax } from "@/lib/progression"
 import { applySortOrders } from "@/lib/dayItems"
 import { invalidateProgramIntentQueries } from "@/lib/programScore/queryKeys"
-import { authAtom } from "@/store/atoms"
+import { authAtom, hasProgramAtom, activeProgramIdAtom } from "@/store/atoms"
 import type {
   Exercise,
   ExerciseListItem,
   WorkoutDay,
   WorkoutExercise,
 } from "@/types/database"
+
+const store = getDefaultStore()
 
 export function useCreateDay(programId: string | null) {
   const user = useAtomValue(authAtom)
@@ -27,17 +30,30 @@ export function useCreateDay(programId: string | null) {
       sortOrder: number
     }) => {
       if (!programId) throw new Error("No program")
-      const { data, error } = await supabase
+      const { count: existingDays, error: countError } = await supabase
+        .from("workout_days")
+        .select("id", { count: "exact", head: true })
+        .eq("program_id", programId)
+      if (countError) throw countError
+      const { error } = await supabase
         .from("workout_days")
         .insert({ user_id: user!.id, program_id: programId, label, emoji, sort_order: sortOrder })
-        .select("id")
-        .single()
       if (error) throw error
-      return data
+      // Only the Draft's first day turns it into the active Program; activating
+      // on every insert would silently switch a saved (inactive) program
+      // (ADR 0036).
+      if ((existingDays ?? 0) > 0) return { activation: null }
+      const activation = await activateProgram(user!.id, programId)
+      return { activation }
     },
-    onSuccess: () => {
+    onSuccess: ({ activation }) => {
       qc.invalidateQueries({ queryKey: ["workout-days", user?.id, programId] })
       invalidateProgramIntentQueries(qc)
+      if (activation?.changed) {
+        store.set(hasProgramAtom, true)
+        store.set(activeProgramIdAtom, programId)
+        qc.invalidateQueries({ queryKey: ["active-program"] })
+      }
     },
   })
 }
@@ -83,10 +99,36 @@ export function useDeleteDay(programId: string | null) {
         .delete()
         .eq("id", dayId)
       if (error) throw error
+
+      if (!programId) return { deactivated: false }
+
+      const { count, error: countError } = await supabase
+        .from("workout_days")
+        .select("id", { count: "exact", head: true })
+        .eq("program_id", programId)
+      if (countError) throw countError
+      if ((count ?? 0) > 0) return { deactivated: false }
+
+      // A Program falls back to a Draft when its last day leaves (ADR 0036).
+      const { error: deactivateError } = await supabase
+        .from("programs")
+        .update({ is_active: false })
+        .eq("id", programId)
+      if (deactivateError) throw deactivateError
+      return { deactivated: true }
     },
-    onSuccess: () => {
+    onSuccess: ({ deactivated }) => {
       qc.invalidateQueries({ queryKey: ["workout-days", user?.id, programId] })
       invalidateProgramIntentQueries(qc)
+      if (deactivated) {
+        qc.invalidateQueries({ queryKey: ["active-program"] })
+        // Only the active Program's atoms fall; emptying a saved, inactive
+        // program must not bounce a still-onboarded user (ADR 0036).
+        if (store.get(activeProgramIdAtom) === programId) {
+          store.set(hasProgramAtom, false)
+          store.set(activeProgramIdAtom, null)
+        }
+      }
     },
   })
 }
