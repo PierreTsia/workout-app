@@ -1,16 +1,19 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useAtomValue } from "jotai"
+import { getDefaultStore, useAtomValue } from "jotai"
 import { supabase } from "@/lib/supabase"
+import { activateProgram } from "@/lib/activateProgram"
 import { deriveDurationRangeMax } from "@/lib/progression"
 import { applySortOrders } from "@/lib/dayItems"
 import { invalidateProgramIntentQueries } from "@/lib/programScore/queryKeys"
-import { authAtom } from "@/store/atoms"
+import { authAtom, hasProgramAtom, activeProgramIdAtom } from "@/store/atoms"
 import type {
   Exercise,
   ExerciseListItem,
   WorkoutDay,
   WorkoutExercise,
 } from "@/types/database"
+
+const store = getDefaultStore()
 
 export function useCreateDay(programId: string | null) {
   const user = useAtomValue(authAtom)
@@ -33,11 +36,18 @@ export function useCreateDay(programId: string | null) {
         .select("id")
         .single()
       if (error) throw error
-      return data
+      // A Program Draft becomes a Program at its first day (ADR 0036).
+      const activation = await activateProgram(user!.id, programId)
+      return { data, activation }
     },
-    onSuccess: () => {
+    onSuccess: ({ activation }) => {
       qc.invalidateQueries({ queryKey: ["workout-days", user?.id, programId] })
       invalidateProgramIntentQueries(qc)
+      if (activation.changed) {
+        store.set(hasProgramAtom, true)
+        store.set(activeProgramIdAtom, programId)
+        qc.invalidateQueries({ queryKey: ["active-program"] })
+      }
     },
   })
 }
