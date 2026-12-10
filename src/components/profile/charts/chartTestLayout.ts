@@ -14,7 +14,19 @@ const sizedRect = (): DOMRect => ({
 })
 
 const originalGetBoundingClientRect = Element.prototype.getBoundingClientRect
+const originalClientWidth = Object.getOwnPropertyDescriptor(
+  Element.prototype,
+  "clientWidth",
+)
+const originalClientHeight = Object.getOwnPropertyDescriptor(
+  Element.prototype,
+  "clientHeight",
+)
 const OriginalResizeObserver = globalThis.ResizeObserver
+
+const isMeasuredElement = (element: Element): boolean =>
+  element.classList.contains("recharts-responsive-container") ||
+  element.hasAttribute("data-chart")
 
 class ImmediateResizeObserver implements ResizeObserver {
   readonly #callback: ResizeObserverCallback
@@ -44,23 +56,40 @@ class ImmediateResizeObserver implements ResizeObserver {
 }
 
 /**
- * jsdom reports 0×0 boxes, and Recharts 3's ResponsiveContainer then refuses
- * to paint. Give ChartContainer a real size so axis ticks exist in tests.
+ * jsdom reports 0×0 boxes, and Recharts' ResponsiveContainer then refuses to
+ * paint. Give ChartContainer a real size so axis ticks exist in tests. Recharts
+ * 3.11 measures via `clientWidth/clientHeight` (see `getElementSize`), so both
+ * those and `getBoundingClientRect` are stubbed.
  */
 export function stubChartLayout(): void {
   Element.prototype.getBoundingClientRect = function getBoundingClientRect() {
-    if (
-      this.classList.contains("recharts-responsive-container") ||
-      this.hasAttribute("data-chart")
-    ) {
+    if (isMeasuredElement(this)) {
       return sizedRect()
     }
     return originalGetBoundingClientRect.call(this)
   }
+  Object.defineProperty(Element.prototype, "clientWidth", {
+    configurable: true,
+    get(this: Element) {
+      return isMeasuredElement(this) ? CHART_WIDTH : 0
+    },
+  })
+  Object.defineProperty(Element.prototype, "clientHeight", {
+    configurable: true,
+    get(this: Element) {
+      return isMeasuredElement(this) ? CHART_HEIGHT : 0
+    },
+  })
   globalThis.ResizeObserver = ImmediateResizeObserver
 }
 
 export function restoreChartLayout(): void {
   Element.prototype.getBoundingClientRect = originalGetBoundingClientRect
+  if (originalClientWidth) {
+    Object.defineProperty(Element.prototype, "clientWidth", originalClientWidth)
+  }
+  if (originalClientHeight) {
+    Object.defineProperty(Element.prototype, "clientHeight", originalClientHeight)
+  }
   globalThis.ResizeObserver = OriginalResizeObserver
 }
