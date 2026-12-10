@@ -30,20 +30,25 @@ export function useCreateDay(programId: string | null) {
       sortOrder: number
     }) => {
       if (!programId) throw new Error("No program")
-      const { data, error } = await supabase
+      const { count: existingDays } = await supabase
+        .from("workout_days")
+        .select("id", { count: "exact", head: true })
+        .eq("program_id", programId)
+      const { error } = await supabase
         .from("workout_days")
         .insert({ user_id: user!.id, program_id: programId, label, emoji, sort_order: sortOrder })
-        .select("id")
-        .single()
       if (error) throw error
-      // A Program Draft becomes a Program at its first day (ADR 0036).
+      // Only the Draft's first day turns it into the active Program; activating
+      // on every insert would silently switch a saved (inactive) program
+      // (ADR 0036).
+      if ((existingDays ?? 0) > 0) return { activation: null }
       const activation = await activateProgram(user!.id, programId)
-      return { data, activation }
+      return { activation }
     },
     onSuccess: ({ activation }) => {
       qc.invalidateQueries({ queryKey: ["workout-days", user?.id, programId] })
       invalidateProgramIntentQueries(qc)
-      if (activation.changed) {
+      if (activation?.changed) {
         store.set(hasProgramAtom, true)
         store.set(activeProgramIdAtom, programId)
         qc.invalidateQueries({ queryKey: ["active-program"] })
@@ -114,9 +119,13 @@ export function useDeleteDay(programId: string | null) {
       qc.invalidateQueries({ queryKey: ["workout-days", user?.id, programId] })
       invalidateProgramIntentQueries(qc)
       if (deactivated) {
-        store.set(hasProgramAtom, false)
-        store.set(activeProgramIdAtom, null)
         qc.invalidateQueries({ queryKey: ["active-program"] })
+        // Only the active Program's atoms fall; emptying a saved, inactive
+        // program must not bounce a still-onboarded user (ADR 0036).
+        if (store.get(activeProgramIdAtom) === programId) {
+          store.set(hasProgramAtom, false)
+          store.set(activeProgramIdAtom, null)
+        }
       }
     },
   })

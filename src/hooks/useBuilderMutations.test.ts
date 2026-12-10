@@ -9,23 +9,19 @@ type Update = { id: string; payload: Record<string, unknown> }
 
 const updates: Update[] = []
 let currentActive: { id: string } | null = null
-let remainingDays = 1
+let existingDays = 0
 
 vi.mock("@/lib/supabase", () => ({
   supabase: {
     from: (table: string) => {
       if (table === "workout_days") {
         return {
-          insert: () => ({
-            select: () => ({
-              single: () => Promise.resolve({ data: { id: "day-1" }, error: null }),
-            }),
-          }),
+          insert: () => Promise.resolve({ error: null }),
           delete: () => ({
             eq: () => Promise.resolve({ error: null }),
           }),
           select: () => ({
-            eq: () => Promise.resolve({ count: remainingDays, error: null }),
+            eq: () => Promise.resolve({ count: existingDays, error: null }),
           }),
         }
       }
@@ -48,15 +44,20 @@ vi.mock("@/lib/supabase", () => ({
   },
 }))
 
+const atomStore = getDefaultStore()
+
 beforeEach(() => {
   updates.length = 0
   currentActive = null
-  remainingDays = 1
+  existingDays = 0
+  atomStore.set(hasProgramAtom, false)
+  atomStore.set(activeProgramIdAtom, null)
 })
 
 describe("useCreateDay", () => {
   it("activates a not-yet-active program when its first day lands", async () => {
     currentActive = { id: "old-1" }
+    existingDays = 0
     const { result, store } = renderHookWithProviders(() => useCreateDay("draft-1"))
     act(() => {
       store.set(authAtom, { id: "user-1" } as never)
@@ -74,6 +75,7 @@ describe("useCreateDay", () => {
 
   it("leaves an already-active program alone", async () => {
     currentActive = { id: "draft-1" }
+    existingDays = 1
     const { result, store } = renderHookWithProviders(() => useCreateDay("draft-1"))
     act(() => {
       store.set(authAtom, { id: "user-1" } as never)
@@ -85,12 +87,26 @@ describe("useCreateDay", () => {
 
     expect(updates).toEqual([])
   })
+
+  it("does not switch the active program when a day is added to a saved (inactive) program that already has days", async () => {
+    currentActive = { id: "other-1" }
+    existingDays = 2
+    const { result, store } = renderHookWithProviders(() => useCreateDay("saved-1"))
+    act(() => {
+      store.set(authAtom, { id: "user-1" } as never)
+    })
+
+    await act(async () => {
+      await result.current.mutateAsync({ label: "Day C", emoji: "⚡", sortOrder: 2 })
+    })
+
+    expect(updates).toEqual([])
+  })
 })
 
 describe("useDeleteDay", () => {
-  it("deactivates the program when its last day is removed", async () => {
-    remainingDays = 0
-    const atomStore = getDefaultStore()
+  it("deactivates and clears the atoms when the active program loses its last day", async () => {
+    existingDays = 0
     atomStore.set(hasProgramAtom, true)
     atomStore.set(activeProgramIdAtom, "p-1")
     const { result, store } = renderHookWithProviders(() => useDeleteDay("p-1"))
@@ -108,7 +124,7 @@ describe("useDeleteDay", () => {
   })
 
   it("leaves the program active while a day remains", async () => {
-    remainingDays = 2
+    existingDays = 2
     const { result, store } = renderHookWithProviders(() => useDeleteDay("p-1"))
     act(() => {
       store.set(authAtom, { id: "user-1" } as never)
@@ -119,5 +135,22 @@ describe("useDeleteDay", () => {
     })
 
     expect(updates).toEqual([])
+  })
+
+  it("does not clear the onboarded atoms when emptying a non-active program", async () => {
+    existingDays = 0
+    atomStore.set(hasProgramAtom, true)
+    atomStore.set(activeProgramIdAtom, "active-1")
+    const { result, store } = renderHookWithProviders(() => useDeleteDay("saved-1"))
+    act(() => {
+      store.set(authAtom, { id: "user-1" } as never)
+    })
+
+    await act(async () => {
+      await result.current.mutateAsync("day-1")
+    })
+
+    expect(atomStore.get(hasProgramAtom)).toBe(true)
+    expect(atomStore.get(activeProgramIdAtom)).toBe("active-1")
   })
 })

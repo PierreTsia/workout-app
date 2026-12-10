@@ -1,4 +1,4 @@
-# ADR 0036 — A Program is active iff it has ≥ 1 workout day; blank creation yields an inactive Program Draft
+# ADR 0036 — A Program is never active with 0 workout days; blank creation yields an inactive Program Draft
 
 - **Status:** Accepted
 - **Date:** 2026-12-10
@@ -29,17 +29,21 @@ We will:
 
 1. **A row is a Program only once it owns ≥ 1 workout day.** A zero-day row is a **Program
    Draft**: neither active, nor exploitable, nor "onboarded". Invariant:
-   **a program is active if and only if it has ≥ 1 `workout_day`.**
+   **a program is never active with 0 `workout_day`** — a Draft that loses its last day falls
+   back to inactive. The converse does not hold: a saved program may be inactive *with* days
+   (Library "Save" path), so `is_active` is not a function of the day count.
 2. **Blank creation writes an inactive Draft.** Both blank writers — onboarding
-   (`useGenerateProgram`, `activate: false`) and Library (`useCreateProgram`, `is_active:
+   (`useGenerateProgram`, `template: null`) and Library (`useCreateProgram`, `is_active:
    false`) — insert inactive and **do not touch the current active program nor the atoms**.
    Deactivation of the previous active program is deferred to the Draft's activation.
 3. **Activation on the first day, deactivation on the last.** A Draft becomes active when its
-   first `workout_day` lands (`useCreateDay` `onSuccess`); an active Program deactivates when
-   its last `workout_day` is deleted (`useDeleteDay` `onSuccess`). The two-step
-   deactivate-current + activate-target logic (guarded by the partial unique index
-   `programs_active_unique`, `file:supabase/migrations/20260314000002_create_programs.sql`)
-   is extracted into one client helper reused by `useActivateProgram`.
+   **first** `workout_day` lands (`useCreateDay` `onSuccess`, guarded by a pre-insert day
+   count so adding a day to a saved inactive program does *not* switch the active program);
+   an active Program deactivates when its last `workout_day` is deleted (`useDeleteDay`
+   `onSuccess`, and only that program's atoms fall). The two-step deactivate-current +
+   activate-target logic (guarded by the partial unique index `programs_active_unique`,
+   `file:supabase/migrations/20260314000002_create_programs.sql`) is extracted into one
+   client helper reused by `useActivateProgram`.
 4. **The Builder stays reachable pre-completion.** `OnboardingGuard` exempts
    `/builder/:programId`, so an authoring Draft is not bounced mid-edit.
 5. **`hasProgramAtom` keeps its raw meaning** — "an active `programs` row exists". It becomes

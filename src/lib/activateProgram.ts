@@ -36,10 +36,15 @@ export async function activateProgram(
     .eq("id", programId)
   if (error) {
     if (oldProgramId) {
-      await supabase
+      const { error: rollbackError } = await supabase
         .from("programs")
         .update({ is_active: true })
         .eq("id", oldProgramId)
+      if (rollbackError) {
+        throw new Error(
+          `Activation failed and rollback also failed: ${error.message} | Rollback: ${rollbackError.message}`,
+        )
+      }
     }
     throw error
   }
