@@ -30,10 +30,11 @@ export function useCreateDay(programId: string | null) {
       sortOrder: number
     }) => {
       if (!programId) throw new Error("No program")
-      const { count: existingDays } = await supabase
+      const { count: existingDays, error: countError } = await supabase
         .from("workout_days")
         .select("id", { count: "exact", head: true })
         .eq("program_id", programId)
+      if (countError) throw countError
       const { error } = await supabase
         .from("workout_days")
         .insert({ user_id: user!.id, program_id: programId, label, emoji, sort_order: sortOrder })
@@ -101,10 +102,11 @@ export function useDeleteDay(programId: string | null) {
 
       if (!programId) return { deactivated: false }
 
-      const { count } = await supabase
+      const { count, error: countError } = await supabase
         .from("workout_days")
         .select("id", { count: "exact", head: true })
         .eq("program_id", programId)
+      if (countError) throw countError
       if ((count ?? 0) > 0) return { deactivated: false }
 
       // A Program falls back to a Draft when its last day leaves (ADR 0036).
