@@ -93,10 +93,31 @@ export function useDeleteDay(programId: string | null) {
         .delete()
         .eq("id", dayId)
       if (error) throw error
+
+      if (!programId) return { deactivated: false }
+
+      const { count } = await supabase
+        .from("workout_days")
+        .select("id", { count: "exact", head: true })
+        .eq("program_id", programId)
+      if ((count ?? 0) > 0) return { deactivated: false }
+
+      // A Program falls back to a Draft when its last day leaves (ADR 0036).
+      const { error: deactivateError } = await supabase
+        .from("programs")
+        .update({ is_active: false })
+        .eq("id", programId)
+      if (deactivateError) throw deactivateError
+      return { deactivated: true }
     },
-    onSuccess: () => {
+    onSuccess: ({ deactivated }) => {
       qc.invalidateQueries({ queryKey: ["workout-days", user?.id, programId] })
       invalidateProgramIntentQueries(qc)
+      if (deactivated) {
+        store.set(hasProgramAtom, false)
+        store.set(activeProgramIdAtom, null)
+        qc.invalidateQueries({ queryKey: ["active-program"] })
+      }
     },
   })
 }
