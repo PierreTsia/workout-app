@@ -27,7 +27,9 @@ export function useGenerateProgram() {
     mutationFn: async ({ template, profile, activate = true }: GenerateProgramInput) => {
       if (!user) throw new Error("Not authenticated")
 
-      if (activate) {
+      const shouldActivate = activate && template !== null
+
+      if (shouldActivate) {
         const { error: deactivateError } = await supabase
           .from("programs")
           .update({ is_active: false })
@@ -44,7 +46,7 @@ export function useGenerateProgram() {
           user_id: user.id,
           name: programName,
           template_id: template?.id ?? null,
-          is_active: activate,
+          is_active: shouldActivate,
         })
         .select("id")
         .single()
@@ -160,7 +162,7 @@ export function useGenerateProgram() {
     },
 
     onSuccess: (programId, variables) => {
-      if (variables.activate !== false) {
+      if (variables.activate !== false && variables.template !== null) {
         store.set(hasProgramAtom, true)
         store.set(activeProgramIdAtom, programId)
         qc.invalidateQueries({ queryKey: ["workout-days"] })
