@@ -53,6 +53,7 @@ export function useCreateDay(programId: string | null) {
         store.set(hasProgramAtom, true)
         store.set(activeProgramIdAtom, programId)
         qc.invalidateQueries({ queryKey: ["active-program"] })
+        qc.invalidateQueries({ queryKey: ["program", programId] })
       }
     },
   })

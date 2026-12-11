@@ -63,7 +63,8 @@ describe("useCreateDay", () => {
   it("activates a not-yet-active program when its first day lands", async () => {
     currentActive = { id: "old-1" }
     existingDays = 0
-    const { result, store } = renderHookWithProviders(() => useCreateDay("draft-1"))
+    const { result, store, queryClient } = renderHookWithProviders(() => useCreateDay("draft-1"))
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries")
     act(() => {
       store.set(authAtom, { id: "user-1" } as never)
     })
@@ -76,6 +77,10 @@ describe("useCreateDay", () => {
       { id: "old-1", payload: { is_active: false } },
       { id: "draft-1", payload: { is_active: true } },
     ])
+    const invalidatedKeys = invalidateSpy.mock.calls.map(
+      (call) => (call[0] as { queryKey: unknown[] }).queryKey,
+    )
+    expect(invalidatedKeys).toContainEqual(["program", "draft-1"])
   })
 
   it("leaves an already-active program alone", async () => {
