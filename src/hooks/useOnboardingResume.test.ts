@@ -9,11 +9,16 @@ import type { UserProfile } from "@/types/onboarding"
 
 // Build a chainable Supabase query mock that lets us pre-program the
 // `.maybeSingle()` resolution without exploding on the intermediate
-// `.select`/`.eq`/`.in`/`.order`/`.limit` no-ops the production code chains.
+// `.select`/`.eq`/`.in`/`.order`/`.limit`/`.gt` no-ops the production code chains.
+const calls: { method: string; args: unknown[] }[] = []
+
 function chain(maybeSingle: Promise<{ data: unknown; error: unknown }>) {
   const builder: Record<string, unknown> = {}
-  for (const m of ["select", "eq", "in", "order", "limit"]) {
-    builder[m] = vi.fn(() => builder)
+  for (const m of ["select", "eq", "in", "order", "limit", "gt"]) {
+    builder[m] = vi.fn((...args: unknown[]) => {
+      calls.push({ method: m, args })
+      return builder
+    })
   }
   builder.maybeSingle = vi.fn(() => maybeSingle)
   return builder
@@ -48,6 +53,7 @@ const AUTHED_USER = { id: "u1", email: "x@y.z" }
 
 beforeEach(() => {
   fromMock.mockReset()
+  calls.length = 0
   vi.spyOn(featureFlags, "isEmbeddedAgentEnabled").mockReturnValue(true)
 })
 
@@ -57,7 +63,11 @@ afterEach(() => {
 
 function setupSupabase(opts: {
   profile: UserProfile | null
-  threadStatus?: "open" | "preview_ready" | null
+  thread?: {
+    status: "open" | "preview_ready"
+    userTurns?: number
+    assistantTurns?: number
+  } | null
 }) {
   fromMock.mockImplementation((table: string) => {
     if (table === "user_profiles") {
@@ -66,7 +76,13 @@ function setupSupabase(opts: {
     if (table === "embedded_agent_threads") {
       return chain(
         Promise.resolve({
-          data: opts.threadStatus ? { status: opts.threadStatus } : null,
+          data: opts.thread
+            ? {
+                status: opts.thread.status,
+                user_turn_count: opts.thread.userTurns ?? 0,
+                assistant_turn_count: opts.thread.assistantTurns ?? 0,
+              }
+            : null,
           error: null,
         }),
       )
@@ -88,7 +104,7 @@ describe("useOnboardingResume", () => {
   })
 
   it("returns initialStep='path' when the user already has a profile but no embedded thread (questionnaire done, AI path not started)", async () => {
-    setupSupabase({ profile: PROFILE, threadStatus: null })
+    setupSupabase({ profile: PROFILE, thread: null })
 
     const { result, store } = renderHookWithProviders(() => useOnboardingResume())
     act(() => { store.set(authAtom, AUTHED_USER as never) })
@@ -98,8 +114,8 @@ describe("useOnboardingResume", () => {
     expect(result.current.profile).toEqual(PROFILE)
   })
 
-  it("returns initialStep='embedded_chat' when an active 'open' thread exists (resume mid-conversation)", async () => {
-    setupSupabase({ profile: PROFILE, threadStatus: "open" })
+  it("returns initialStep='embedded_chat' when an active 'open' thread has at least one turn (resume mid-conversation)", async () => {
+    setupSupabase({ profile: PROFILE, thread: { status: "open", userTurns: 2 } })
 
     const { result, store } = renderHookWithProviders(() => useOnboardingResume())
     act(() => { store.set(authAtom, AUTHED_USER as never) })
@@ -109,8 +125,32 @@ describe("useOnboardingResume", () => {
     expect(result.current.profile).toEqual(PROFILE)
   })
 
+  it("returns initialStep='path' for an 'open' thread with zero turns (ghost chat the user never started)", async () => {
+    setupSupabase({ profile: PROFILE, thread: { status: "open" } })
+
+    const { result, store } = renderHookWithProviders(() => useOnboardingResume())
+    act(() => { store.set(authAtom, AUTHED_USER as never) })
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    expect(result.current.initialStep).toBe("path")
+    expect(result.current.profile).toEqual(PROFILE)
+  })
+
+  it("ignores threads untouched for over 7 days (staleness guard, no ghost resume)", async () => {
+    setupSupabase({ profile: PROFILE, thread: { status: "open", userTurns: 2 } })
+
+    const { result, store } = renderHookWithProviders(() => useOnboardingResume())
+    act(() => { store.set(authAtom, AUTHED_USER as never) })
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    const gt = calls.find((c) => c.method === "gt")
+    expect(gt?.args[0]).toBe("updated_at")
+    const cutoff = Date.parse(gt?.args[1] as string)
+    expect(Date.now() - cutoff).toBeGreaterThan(6 * 24 * 60 * 60 * 1000)
+  })
+
   it("returns initialStep='embedded_preview' when a 'preview_ready' thread exists (resume at confirm screen)", async () => {
-    setupSupabase({ profile: PROFILE, threadStatus: "preview_ready" })
+    setupSupabase({ profile: PROFILE, thread: { status: "preview_ready" } })
 
     const { result, store } = renderHookWithProviders(() => useOnboardingResume())
     act(() => { store.set(authAtom, AUTHED_USER as never) })

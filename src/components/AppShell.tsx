@@ -7,6 +7,7 @@ import { useHydrateLocaleFromProfile } from "@/hooks/useProfileLocale"
 import { useSessionOrientationGuard } from "@/hooks/useSessionOrientationGuard"
 import { useSessionVisibilityAutoPause } from "@/hooks/useSessionVisibilityAutoPause"
 import { useOrphanSessionClose } from "@/hooks/useOrphanSessionClose"
+import { useOrphanThreadClose } from "@/hooks/useOrphanThreadClose"
 import { OrphanSessionPrompt } from "@/components/workout/OrphanSessionPrompt"
 import { SessionTimerChip } from "@/components/SessionTimerChip"
 import { FinishSessionButton } from "@/components/workout/FinishSessionButton"
@@ -32,6 +33,9 @@ export function AppShell() {
   // Orphan-session self-heal (#568): close sessions whose finish never landed.
   // A recent one is offered as Resume / Finish instead (#571).
   const { recentOrphan, resume, finish, dismiss } = useOrphanSessionClose()
+  // Orphan onboarding-thread self-heal (#741): abandon the user's stale/left
+  // threads at app open, so they can't be resumed as a ghost chat.
+  useOrphanThreadClose()
   const { pathname } = useLocation()
   const hideSessionChrome = pathname.startsWith("/cycle-summary")
 
