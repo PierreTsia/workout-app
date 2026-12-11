@@ -10,18 +10,22 @@ type Update = { id: string; payload: Record<string, unknown> }
 const updates: Update[] = []
 let currentActive: { id: string } | null = null
 let existingDays = 0
+let insertedDays = 0
 
 vi.mock("@/lib/supabase", () => ({
   supabase: {
     from: (table: string) => {
       if (table === "workout_days") {
         return {
-          insert: () => Promise.resolve({ error: null }),
+          insert: () => {
+            insertedDays += 1
+            return Promise.resolve({ error: null })
+          },
           delete: () => ({
             eq: () => Promise.resolve({ error: null }),
           }),
           select: () => ({
-            eq: () => Promise.resolve({ count: existingDays, error: null }),
+            eq: () => Promise.resolve({ count: existingDays + insertedDays, error: null }),
           }),
         }
       }
@@ -50,6 +54,7 @@ beforeEach(() => {
   updates.length = 0
   currentActive = null
   existingDays = 0
+  insertedDays = 0
   atomStore.set(hasProgramAtom, false)
   atomStore.set(activeProgramIdAtom, null)
 })
@@ -58,7 +63,8 @@ describe("useCreateDay", () => {
   it("activates a not-yet-active program when its first day lands", async () => {
     currentActive = { id: "old-1" }
     existingDays = 0
-    const { result, store } = renderHookWithProviders(() => useCreateDay("draft-1"))
+    const { result, store, queryClient } = renderHookWithProviders(() => useCreateDay("draft-1"))
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries")
     act(() => {
       store.set(authAtom, { id: "user-1" } as never)
     })
@@ -71,6 +77,10 @@ describe("useCreateDay", () => {
       { id: "old-1", payload: { is_active: false } },
       { id: "draft-1", payload: { is_active: true } },
     ])
+    const invalidatedKeys = invalidateSpy.mock.calls.map(
+      (call) => (call[0] as { queryKey: unknown[] }).queryKey,
+    )
+    expect(invalidatedKeys).toContainEqual(["program", "draft-1"])
   })
 
   it("leaves an already-active program alone", async () => {

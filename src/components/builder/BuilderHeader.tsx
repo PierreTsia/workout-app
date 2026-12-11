@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { Input } from "@nomosui/react"
 import { sessionAtom } from "@/store/atoms"
 import { useProgram } from "@/hooks/useProgram"
+import { useWorkoutDays } from "@/hooks/useWorkoutDays"
 import { useUpdateProgramName } from "@/hooks/useUpdateProgramName"
 import { useActivateProgram } from "@/hooks/useActivateProgram"
 import { ActivateConfirmDialog } from "@/components/library/ActivateConfirmDialog"
@@ -31,6 +32,7 @@ export function BuilderHeader({
   const session = useAtomValue(sessionAtom)
 
   const { data: program } = useProgram(programId)
+  const { data: days } = useWorkoutDays(programId)
   const updateName = useUpdateProgramName()
   const activateProgram = useActivateProgram()
 
@@ -88,7 +90,8 @@ export function BuilderHeader({
     )
   }
 
-  const showActivate = program && !program.is_active && !program.archived_at
+  const showActivate =
+    program && !program.is_active && !program.archived_at && (days?.length ?? 0) > 0
 
   return (
     <>
