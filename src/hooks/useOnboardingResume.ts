@@ -3,6 +3,7 @@ import { useAtomValue } from "jotai"
 import { supabase } from "@/lib/supabase"
 import { authAtom } from "@/store/atoms"
 import { isEmbeddedAgentEnabled } from "@/lib/featureFlags"
+import { EMBEDDED_THREAD_STALENESS_MS } from "@/lib/embeddedThreadStaleness"
 import { useUserProfile } from "@/hooks/useUserProfile"
 import type { UserProfile } from "@/types/onboarding"
 
@@ -80,6 +81,7 @@ export function useOnboardingResume(): OnboardingResumeState {
         .select("status, user_turn_count, assistant_turn_count")
         .eq("purpose", "onboarding")
         .in("status", ["open", "preview_ready"])
+        .gt("updated_at", new Date(Date.now() - EMBEDDED_THREAD_STALENESS_MS).toISOString())
         .order("updated_at", { ascending: false })
         .limit(1)
         .maybeSingle()

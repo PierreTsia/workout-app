@@ -9,11 +9,16 @@ import type { UserProfile } from "@/types/onboarding"
 
 // Build a chainable Supabase query mock that lets us pre-program the
 // `.maybeSingle()` resolution without exploding on the intermediate
-// `.select`/`.eq`/`.in`/`.order`/`.limit` no-ops the production code chains.
+// `.select`/`.eq`/`.in`/`.order`/`.limit`/`.gt` no-ops the production code chains.
+const calls: { method: string; args: unknown[] }[] = []
+
 function chain(maybeSingle: Promise<{ data: unknown; error: unknown }>) {
   const builder: Record<string, unknown> = {}
-  for (const m of ["select", "eq", "in", "order", "limit"]) {
-    builder[m] = vi.fn(() => builder)
+  for (const m of ["select", "eq", "in", "order", "limit", "gt"]) {
+    builder[m] = vi.fn((...args: unknown[]) => {
+      calls.push({ method: m, args })
+      return builder
+    })
   }
   builder.maybeSingle = vi.fn(() => maybeSingle)
   return builder
@@ -48,6 +53,7 @@ const AUTHED_USER = { id: "u1", email: "x@y.z" }
 
 beforeEach(() => {
   fromMock.mockReset()
+  calls.length = 0
   vi.spyOn(featureFlags, "isEmbeddedAgentEnabled").mockReturnValue(true)
 })
 
@@ -128,6 +134,19 @@ describe("useOnboardingResume", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false))
     expect(result.current.initialStep).toBe("path")
     expect(result.current.profile).toEqual(PROFILE)
+  })
+
+  it("ignores threads untouched for over 7 days (staleness guard, no ghost resume)", async () => {
+    setupSupabase({ profile: PROFILE, thread: { status: "open", userTurns: 2 } })
+
+    const { result, store } = renderHookWithProviders(() => useOnboardingResume())
+    act(() => { store.set(authAtom, AUTHED_USER as never) })
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    const gt = calls.find((c) => c.method === "gt")
+    expect(gt?.args[0]).toBe("updated_at")
+    const cutoff = Date.parse(gt?.args[1] as string)
+    expect(Date.now() - cutoff).toBeGreaterThan(6 * 24 * 60 * 60 * 1000)
   })
 
   it("returns initialStep='embedded_preview' when a 'preview_ready' thread exists (resume at confirm screen)", async () => {

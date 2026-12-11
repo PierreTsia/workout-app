@@ -2,13 +2,8 @@ import { useEffect } from "react"
 import { useAtomValue } from "jotai"
 import { useQueryClient } from "@tanstack/react-query"
 import { supabase } from "@/lib/supabase"
-import { authAtom, hasProgramAtom } from "@/store/atoms"
-
-/**
- * A thread left untouched for this long is abandoned at app open.
- * Mirrors the server-side lazy sweep window (`STALENESS_WINDOW_MS`).
- */
-export const ORPHAN_THREAD_STALENESS_MS = 7 * 24 * 60 * 60 * 1000
+import { EMBEDDED_THREAD_STALENESS_MS } from "@/lib/embeddedThreadStaleness"
+import { authAtom, hasProgramAtom, hasProgramLoadingAtom } from "@/store/atoms"
 
 /**
  * Orphan onboarding-thread self-heal (#741), run at app open from `AppShell`.
@@ -24,10 +19,14 @@ export const ORPHAN_THREAD_STALENESS_MS = 7 * 24 * 60 * 60 * 1000
 export function useOrphanThreadClose() {
   const user = useAtomValue(authAtom)
   const hasProgram = useAtomValue(hasProgramAtom)
+  const hasProgramLoading = useAtomValue(hasProgramLoadingAtom)
   const qc = useQueryClient()
 
   useEffect(() => {
-    if (!user) return
+    // Wait for the active-program probe: entering with the default
+    // `hasProgram = false` would fire a redundant stale-only UPDATE before
+    // the broad one.
+    if (!user || hasProgramLoading) return
     const now = Date.now()
     const threads = supabase
       .from("embedded_agent_threads")
@@ -37,11 +36,11 @@ export function useOrphanThreadClose() {
       .in("status", ["open", "preview_ready"])
     const query = hasProgram
       ? threads
-      : threads.lt("updated_at", new Date(now - ORPHAN_THREAD_STALENESS_MS).toISOString())
+      : threads.lt("updated_at", new Date(now - EMBEDDED_THREAD_STALENESS_MS).toISOString())
 
     void query.then(({ error }) => {
       if (error) return
       qc.invalidateQueries({ queryKey: ["embedded-agent-resume-probe"] })
     })
-  }, [user, hasProgram, qc])
+  }, [user, hasProgram, hasProgramLoading, qc])
 }
