@@ -293,6 +293,7 @@ async function run() {
     .from("exercises")
     .select("id, name, name_en, muscle_group, equipment" + (RETRY_TEMPLATE ? ", instructions" : ""))
     .not("source", "is", null)
+    .returns<Candidate[]>()
   if (!needsInstructions) {
     query = query.is("instructions", null)
   }
@@ -303,7 +304,7 @@ async function run() {
     process.exit(1)
   }
 
-  let candidates = ((rows ?? []) as unknown as Candidate[]).filter((r) => !excludedIds.has(r.id))
+  let candidates = (rows ?? []).filter((r) => !excludedIds.has(r.id))
 
   if (RETRY_TEMPLATE) {
     candidates = candidates.filter((c) => hasTemplateContent(c.instructions))

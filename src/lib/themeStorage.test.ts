@@ -48,8 +48,7 @@ describe("parseStoredThemePreference", () => {
 
 describe("resolveThemeClassForBoot", () => {
   afterEach(() => {
-    delete (window as unknown as { matchMedia?: typeof window.matchMedia })
-      .matchMedia
+    delete (window as { matchMedia?: typeof window.matchMedia }).matchMedia
   })
 
   function mockOsPrefersDark(osPrefersDark: boolean) {

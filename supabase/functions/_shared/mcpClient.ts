@@ -26,7 +26,7 @@ export type CallMcpToolArgs = {
   mcpUrl: string
   userAccessToken: string
   toolName: string
-  arguments: Record<string, unknown>
+  arguments: unknown
 }
 
 function extractToolText(result: McpToolResult): string {

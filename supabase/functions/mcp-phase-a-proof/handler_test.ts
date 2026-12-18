@@ -280,6 +280,7 @@ Deno.test("tracer: valid auth + valid body → calls create_program with dry_run
   assertEquals(args.mcpUrl, "https://mcp.test/functions/v1/mcp")
   assertEquals(args.userAccessToken, "jwt_test")
   assertEquals(args.toolName, "create_program")
-  assertEquals(args.arguments.dry_run, true)
-  assertEquals((args.arguments as Record<string, unknown>).name, "Sample")
+  const mcpArgs = args.arguments as { dry_run?: unknown; name?: unknown }
+  assertEquals(mcpArgs.dry_run, true)
+  assertEquals(mcpArgs.name, "Sample")
 })

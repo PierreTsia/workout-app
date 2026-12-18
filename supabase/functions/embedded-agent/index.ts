@@ -98,8 +98,8 @@ Deno.serve(async (req) => {
   // abused to log against another user.
   const userClient = createUserClient(authHeader)
   const serviceClient = createServiceClient()
-  const threadDb = userClient as unknown as SupabaseLike
-  const quotaDb = serviceClient as unknown as QuotaSupabaseLike
+  const threadDb: SupabaseLike = userClient as never
+  const quotaDb: QuotaSupabaseLike = serviceClient as never
 
   // Email is needed for the existing `checkQuota` whitelist lookup. We
   // peel it off the JWT once at the boundary; quota helpers stay purely
@@ -164,10 +164,10 @@ Deno.serve(async (req) => {
         mcpUrl: resolveMcpUrl(),
         userAccessToken: tokenPart,
         toolName: "create_program",
-        arguments: args as unknown as Record<string, unknown>,
+        arguments: args,
       }),
     setLastPreview: (thread: Thread, preview: LastPreview) =>
-      setLastPreview(threadDb, thread, preview as unknown as Record<string, unknown>),
+      setLastPreview(threadDb, thread, { ...preview }),
     setStatusToPreviewReady: (thread: Thread) => setStatus(threadDb, thread, "preview_ready"),
     bumpDraftCount24h: (thread: Thread) => bumpDraftCount24h(threadDb, thread),
     resetForReject: (thread: Thread) => resetForReject(threadDb, thread),
@@ -188,7 +188,7 @@ Deno.serve(async (req) => {
           fetchRecentStatsForBundle(serviceClient, uid, windowDays),
       }),
     setBundle: (thread: Thread, bundle) =>
-      setBundleOnThread(threadDb, thread, bundle as unknown as Record<string, unknown>),
+      setBundleOnThread(threadDb, thread, { ...bundle }),
     // T134 (#343) — additional-program /send + /draft + /reject persistence
     // hooks. All four are no-ops for onboarding (handler gates by purpose).
     incrementValidatorRejection: (thread: Thread) =>

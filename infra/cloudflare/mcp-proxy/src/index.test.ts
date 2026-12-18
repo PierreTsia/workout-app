@@ -11,19 +11,23 @@
  * `X-Forwarded-Host` stamping, transparent error propagation).
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest"
 import worker from "./index"
 
 const env = { UPSTREAM_URL: "https://abc.supabase.co" }
 
 describe("mcp-proxy Worker", () => {
-  let fetchMock: ReturnType<typeof vi.fn>
+  let fetchMock: Mock<typeof fetch>
 
   beforeEach(() => {
-    fetchMock = vi.fn().mockResolvedValue(
+    fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       new Response("upstream-body", { status: 200 }),
     )
-    globalThis.fetch = fetchMock as unknown as typeof fetch
+    vi.stubGlobal("fetch", fetchMock)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it("forwards POST requests to the upstream URL preserving path and query", async () => {

@@ -31,7 +31,7 @@ Deno.serve((req) => {
         mcpUrl: resolveMcpUrl(),
         userAccessToken: tokenPart,
         toolName: "create_workout_day",
-        arguments: args as unknown as Record<string, unknown>,
+        arguments: args,
       }),
     log: emitLog,
   })

@@ -80,6 +80,15 @@ const COLOR_MESSAGE =
 const STYLE_MESSAGE =
   'Couleurs : utilise un token — pas de couleur hex en style inline.'
 
+// Une double assertion (`as unknown as T`, `as any as T`) force le typage au
+// lieu de le décrire : elle cache une incompatibilité réelle. On type la valeur
+// (mock typé, `satisfies`, garde de type) plutôt que de la traverser par `unknown`.
+const noDoubleCast = {
+  selector: 'TSAsExpression > TSAsExpression',
+  message:
+    'Pas de double assertion (`as unknown as T`) : type la valeur correctement (mock typé, `satisfies`, garde de type).',
+}
+
 const brandPages = [
   'src/pages/LoginPage.tsx',
   'src/pages/AboutPage.tsx',
@@ -109,6 +118,7 @@ export default defineConfig([
     },
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
+      'no-restricted-syntax': ['error', noDoubleCast],
       'react-hooks/set-state-in-effect': 'error',
       'react-refresh/only-export-components': ['error', { allowConstantExport: true }],
     },
@@ -250,6 +260,7 @@ export default defineConfig([
     rules: {
       'no-restricted-syntax': [
         'error',
+        noDoubleCast,
         {
           selector: colorSelector('Literal'),
           message: COLOR_MESSAGE,

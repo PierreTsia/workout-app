@@ -258,7 +258,7 @@ export const updateProgram: ToolDefinition = {
     if (!programRow) {
       return err("Program not found or you don't have access.")
     }
-    const currentProgram = buildSnapshot(programRow as unknown as RawProgramRow)
+    const currentProgram = buildSnapshot(programRow as RawProgramRow)
 
     const currentDayIds = new Set(currentProgram.days.map((d) => d.id))
     const idsResult = validateDayIdentities(parsedPatch.days ?? [], currentDayIds)

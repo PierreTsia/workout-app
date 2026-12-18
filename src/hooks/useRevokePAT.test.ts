@@ -17,7 +17,7 @@ vi.mock("@/lib/supabase", () => ({
   },
 }))
 
-const TEST_USER = { id: "uid-1", email: "test@example.com" } as unknown as User
+const TEST_USER = { id: "uid-1", email: "test@example.com" } as User
 
 function setupHook() {
   return renderHookWithProviders(() => useRevokePAT())

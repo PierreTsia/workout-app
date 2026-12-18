@@ -40,7 +40,7 @@ describe("buildInitialSetRowsForExercise — safeReps fallback", () => {
 
   it('falls back to "12" when reps is null', () => {
     const rows = buildInitialSetRowsForExercise(
-      makeExercise({ reps: null as unknown as string }),
+      { ...makeExercise(), reps: null },
       undefined,
       "80",
     )
@@ -76,13 +76,13 @@ describe("buildInitialSetRowsForExercise — safeReps fallback", () => {
 describe("migrateSessionSetsData — defensive shape (#695)", () => {
   it("returns an empty map when setsData is undefined", () => {
     expect(
-      migrateSessionSetsData(undefined as unknown as Record<string, unknown[]>),
+      migrateSessionSetsData(undefined),
     ).toEqual({})
   })
 
   it("returns an empty map when setsData is null", () => {
     expect(
-      migrateSessionSetsData(null as unknown as Record<string, unknown[]>),
+      migrateSessionSetsData(null),
     ).toEqual({})
   })
 })

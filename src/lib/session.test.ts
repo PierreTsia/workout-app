@@ -68,7 +68,7 @@ describe("getEffectiveElapsed", () => {
   it("treats undefined accumulatedPause as 0 (backward compat)", () => {
     expect(
       getEffectiveElapsed(
-        { startedAt: T0, pausedAt: null, accumulatedPause: undefined as unknown as number },
+        { startedAt: T0, pausedAt: null, accumulatedPause: undefined },
         T0 + 15_000,
       ),
     ).toBe(15_000)

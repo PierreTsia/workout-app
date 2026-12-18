@@ -6,31 +6,32 @@ import "@testing-library/jest-dom/vitest"
 // they're non-enumerable) so `Object.keys(localStorage)` behaves like the real
 // thing. Drop this once the env exposes a real Storage again.
 if (typeof globalThis.localStorage === "undefined") {
-  class MemoryStorage {
+  class MemoryStorage implements Storage {
+    [key: string]: unknown
     get length(): number {
       return Object.keys(this).length
     }
     clear(): void {
       Object.keys(this).forEach((key) => {
-        delete (this as Record<string, unknown>)[key]
+        Reflect.deleteProperty(this, key)
       })
     }
     getItem(key: string): string | null {
       return Object.prototype.hasOwnProperty.call(this, key)
-        ? (this as unknown as Record<string, string>)[key]
+        ? (Reflect.get(this, key) as string)
         : null
     }
     key(index: number): string | null {
       return Object.keys(this)[index] ?? null
     }
     removeItem(key: string): void {
-      delete (this as Record<string, unknown>)[key]
+      Reflect.deleteProperty(this, key)
     }
     setItem(key: string, value: string): void {
-      ;(this as unknown as Record<string, string>)[key] = String(value)
+      Reflect.set(this, key, String(value))
     }
   }
-  const memory = new MemoryStorage() as unknown as Storage
+  const memory = new MemoryStorage()
   globalThis.localStorage = memory
   if (typeof globalThis.window !== "undefined") {
     globalThis.window.localStorage = memory

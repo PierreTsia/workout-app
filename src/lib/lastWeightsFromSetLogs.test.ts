@@ -70,9 +70,7 @@ describe("fetchLastWeightsForExerciseIds", () => {
     }
     chain.limit = vi.fn(() => Promise.resolve({ data: [], error: null }))
     const { supabase } = await import("@/lib/supabase")
-    vi.mocked(supabase.from).mockReturnValue(
-      chain as unknown as ReturnType<typeof supabase.from>,
-    )
+    vi.mocked(supabase.from).mockReturnValue(chain as never)
 
     await fetchLastWeightsForExerciseIds(["ex-1"])
 

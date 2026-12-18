@@ -72,7 +72,11 @@ async function bundleClient(view) {
     build: {
       outDir,
       emptyOutDir: true,
-      minify: true,
+      // `esbuild` (et non le minifieur oxc par défaut) : oxc mangle les noms de
+      // façon non déterministe selon la plateforme, donc l'artefact committé
+      // (darwin) ne correspondait plus au build CI (linux) et `view:check`
+      // échouait sur l'un des deux. esbuild est déterministe cross-plateforme.
+      minify: 'esbuild',
       lib: {
         entry: path.join(ROOT, view.entry),
         formats: ['iife'],

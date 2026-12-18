@@ -25,7 +25,7 @@ const PROPS = {
   onSuccess: vi.fn(),
 }
 
-const TEST_USER = { email: "test@example.com", id: "uid-1" } as unknown as User
+const TEST_USER = { email: "test@example.com", id: "uid-1" } as User
 
 function renderForm(user?: User | null) {
   const result = renderWithProviders(<FeedbackForm {...PROPS} />)

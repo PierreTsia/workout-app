@@ -15,7 +15,7 @@ interface Scenario {
 }
 
 describe("computeProgramDiff", () => {
-  for (const scenario of fixtures as unknown as Scenario[]) {
+  for (const scenario of fixtures as Scenario[]) {
     it(scenario.name, () => {
       const result = computeProgramDiff(scenario.current, scenario.patch)
       expect(result).toEqual(scenario.expected)
@@ -24,7 +24,7 @@ describe("computeProgramDiff", () => {
 
   it("does not mutate input current or patch", () => {
     // Use the busiest fixture to maximise the surface area we'd notice mutating.
-    const scenario = (fixtures as unknown as Scenario[]).find(
+    const scenario = (fixtures as Scenario[]).find(
       (s) => s.name === "mixed (add + remove + update)",
     )
     if (!scenario) throw new Error("expected 'mixed' fixture to exist")

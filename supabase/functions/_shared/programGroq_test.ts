@@ -41,10 +41,10 @@ Deno.test("callGroqProgram: parses a valid program JSON into GenerateProgramResp
 
 Deno.test("callGroqProgram: requests strict json_schema with the program shape", async () => {
   let body: { response_format?: { json_schema?: { schema?: { required?: string[] } } } } | undefined
-  const fetchImpl = ((_url: string, init: RequestInit) => {
-    body = JSON.parse(init.body as string)
+  const fetchImpl: typeof fetch = (_input, init) => {
+    body = JSON.parse(init?.body as string)
     return Promise.resolve(groqJsonResponse(VALID_PROGRAM))
-  }) as unknown as typeof fetch
+  }
 
   await callGroqProgram("prompt", { apiKey: "k", fetchImpl })
 

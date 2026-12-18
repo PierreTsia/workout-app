@@ -1114,7 +1114,7 @@ describe("SyncService", () => {
           { workoutExerciseId: "we-1", reps: 11, weight: 50, sets: 3 },
           { workoutExerciseId: "we-2", reps: 8, weight: 80, sets: 4 },
         ],
-      } as unknown as import("./syncService").SessionFinishPayload)
+      } as import("./syncService").SessionFinishPayload)
 
       await drainQueue(USER_ID)
 

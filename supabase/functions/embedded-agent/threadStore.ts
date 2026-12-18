@@ -4,6 +4,7 @@
 // staleness, lazy 90d body purge.
 
 import type { UserContextProfile } from "./prompt/index.ts"
+import type { AdditionalProgramBundle } from "./lib/bundle.ts"
 
 const STALENESS_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 const RETENTION_WINDOW_MS = 90 * 24 * 60 * 60 * 1000
@@ -40,8 +41,8 @@ export interface PendingConstraintOverrides {
 }
 
 // Pre-loaded user context snapshotted at /open for the additional-program
-// flow. Shape is intentionally opaque at the type level (Record<string,unknown>)
-// — the bundle builder owns its schema; threadStore just persists/reads.
+// flow. `setBundle` accepts any object (the bundle builder owns its schema);
+// `Thread.bundle_context` reads it back as the typed `AdditionalProgramBundle`.
 export type BundleContext = Record<string, unknown>
 
 export interface ThreadMessage {
@@ -76,7 +77,7 @@ export interface Thread {
   // 20260512120000_embedded_agent_threads_multi_purpose.sql.
   purpose: ThreadPurpose
   change_motivation: ChangeMotivation | null
-  bundle_context: BundleContext | null
+  bundle_context: AdditionalProgramBundle | null
   validator_rejection_count: number
   pending_constraint_overrides: PendingConstraintOverrides | null
 }

@@ -442,9 +442,7 @@ export function WorkoutPage() {
 
   useLayoutEffect(() => {
     setSession((prev) => {
-      const next = migrateSessionSetsData(
-        prev.setsData as unknown as Record<string, unknown[]>,
-      )
+      const next = migrateSessionSetsData(prev.setsData)
       if (JSON.stringify(prev.setsData) === JSON.stringify(next)) {
         return prev
       }

@@ -84,7 +84,7 @@ vi.mock("@/lib/supabase", () => {
 // Fixture factories
 // ---------------------------------------------------------------------------
 
-const TEST_USER = { id: "user-uuid-1", email: "test@example.com" } as unknown as User
+const TEST_USER = { id: "user-uuid-1", email: "test@example.com" } as User
 
 function makeExercise(overrides: Partial<Exercise> & Pick<Exercise, "id" | "name">): Exercise {
   return {

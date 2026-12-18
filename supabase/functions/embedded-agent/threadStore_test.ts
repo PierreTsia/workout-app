@@ -273,7 +273,7 @@ Deno.test("markStaleIfDue accepts an ISO string updated_at (matches supabase-js 
   const now = new Date("2026-05-08T12:00:00Z").getTime()
   const stale = makeThread({
     status: "open",
-    updated_at: new Date(now - 8 * ONE_DAY_MS).toISOString() as unknown as Date,
+    updated_at: new Date(now - 8 * ONE_DAY_MS).toISOString(),
   })
   const { supabase } = makeFakeSupabase()
 

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom"
 import { useTranslation } from "react-i18next"
+import type { TFunction } from "i18next"
 import { ChevronRight, Layers } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -109,7 +110,7 @@ function CircuitDayItem({
 
 function stationRxLabel(
   station: DayCircuitStation,
-  t: (key: string, options?: { count: number }) => string,
+  t: TFunction<"workout">,
 ): string | undefined {
   if (station.amounts.length === 0) return undefined
   const compact = compactNumberSequence([...station.amounts])

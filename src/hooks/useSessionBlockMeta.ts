@@ -24,9 +24,10 @@ export function useSessionBlockMeta(blockExerciseIds: string[]) {
           "id, block_id, emoji_snapshot, position, block:exercise_blocks(id, label, rounds, sort_order, mode, benchmark_circuit_id)",
         )
         .in("id", ids)
+        .returns<BlockExerciseMetaRow[]>()
 
       if (error) throw error
-      return buildBlockMetaMap((data ?? []) as unknown as BlockExerciseMetaRow[])
+      return buildBlockMetaMap(data ?? [])
     },
     enabled: ids.length > 0,
   })

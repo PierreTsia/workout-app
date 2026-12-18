@@ -44,11 +44,11 @@ Deno.test("callGroqWorkout: requests strict json_schema with the workout shape",
         }
       }
     | undefined
-  const fetchImpl = ((_url: string, init: RequestInit) => {
-    body = JSON.parse(init.body as string)
+  const fetchImpl: typeof fetch = (_input, init) => {
+    body = JSON.parse(init?.body as string)
     // Non-empty exerciseIds — parse rejects empty day-items after T170.
     return Promise.resolve(groqJsonResponse({ rationale: "r", exerciseIds: ["ex-1"] }))
-  }) as unknown as typeof fetch
+  }
 
   await callGroqWorkout("prompt", { apiKey: "k", fetchImpl })
 
@@ -83,10 +83,10 @@ Deno.test("T189: Groq QW schema exposes optional mode and cap_minutes (1–60)",
         }
       }
     | undefined
-  const fetchImpl = ((_url: string, init: RequestInit) => {
-    body = JSON.parse(init.body as string)
+  const fetchImpl: typeof fetch = (_input, init) => {
+    body = JSON.parse(init?.body as string)
     return Promise.resolve(groqJsonResponse({ rationale: "r", exerciseIds: ["ex-1"] }))
-  }) as unknown as typeof fetch
+  }
 
   await callGroqWorkout("prompt", { apiKey: "k", fetchImpl })
 

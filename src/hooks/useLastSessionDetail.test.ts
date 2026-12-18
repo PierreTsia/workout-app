@@ -18,6 +18,7 @@ function createChain(resolveWith: { data?: unknown; error?: unknown } = {}) {
     lt: vi.fn(() => chain),
     order: vi.fn(() => chain),
     limit: vi.fn(() => chain),
+    returns: vi.fn(() => chain),
     then: vi.fn((resolve: (v: unknown) => void) =>
       resolve({
         data: resolveWith.data ?? null,

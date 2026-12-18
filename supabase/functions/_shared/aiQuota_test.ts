@@ -104,7 +104,7 @@ function makeMock(opts: MockOpts): ServiceClientArg {
       return builder
     },
   }
-  return mock as unknown as ServiceClientArg
+  return mock as never
 }
 
 Deno.test("checkQuota allows the 10th quick_workout call but denies the 11th", async () => {

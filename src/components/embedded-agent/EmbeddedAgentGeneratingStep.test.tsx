@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import * as Sentry from "@sentry/react"
@@ -20,8 +20,8 @@ vi.mock("@/hooks/useTrackEvent", () => ({
   useTrackEvent: () => ({ mutate: trackEventMock }),
 }))
 
-const invokeMock = supabase.functions.invoke as unknown as Mock
-const captureExceptionMock = Sentry.captureException as unknown as Mock
+const invokeMock = vi.mocked(supabase.functions.invoke)
+const captureExceptionMock = vi.mocked(Sentry.captureException)
 
 beforeEach(() => {
   invokeMock.mockReset()
@@ -91,7 +91,7 @@ describe("EmbeddedAgentGeneratingStep", () => {
 
   it("renders an animated loading state (sparkles + phase message + dots) while the mutation is in flight", () => {
     // Pending forever so we can assert the loading UI without onSuccess racing.
-    invokeMock.mockReturnValueOnce(new Promise(() => {}))
+    invokeMock.mockReturnValueOnce(new Promise<never>(() => {}))
 
     const { container } = renderWithProviders(
       <EmbeddedAgentGeneratingStep
@@ -183,10 +183,12 @@ describe("EmbeddedAgentGeneratingStep", () => {
     // `provider_failure` logs.
     await waitFor(() => expect(captureExceptionMock).toHaveBeenCalledTimes(1))
     const callArgs = captureExceptionMock.mock.calls[0]
-    expect(callArgs[1]?.tags).toMatchObject({
-      feature: "embedded-agent",
-      route: "/draft",
-      error_kind: "model_failure",
+    expect(callArgs[1]).toMatchObject({
+      tags: {
+        feature: "embedded-agent",
+        route: "/draft",
+        error_kind: "model_failure",
+      },
     })
 
     await userEvent.click(retryBtn)

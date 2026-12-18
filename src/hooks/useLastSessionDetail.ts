@@ -73,11 +73,12 @@ export function useLastSessionDetail(
       const { data, error } = await query
         .order("logged_at", { ascending: false })
         .limit(20)
+        .returns<SetLogRow[]>()
 
       if (error) throw error
       if (!data || data.length === 0) return null
 
-      const rows = data as unknown as SetLogRow[]
+      const rows = data
       const latestSessionId = rows[0].session_id
       const sessionLogs = rows.filter((l) => l.session_id === latestSessionId)
 

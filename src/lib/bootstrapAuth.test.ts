@@ -6,7 +6,7 @@ import { bootstrapAuth } from "./bootstrapAuth"
 const FAKE_USER = { id: "user-123" } as User
 
 const buildSessionResult = (user: User | null) => ({
-  data: { session: user ? ({ user } as unknown as Session) : null },
+  data: { session: user ? ({ user } as Session) : null },
 })
 
 describe("bootstrapAuth", () => {

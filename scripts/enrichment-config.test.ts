@@ -8,6 +8,16 @@ import {
   phase3,
 } from "./enrichment-config.js"
 
+type ExcludedIdsClient = Parameters<typeof getExcludedExerciseIds>[0]
+
+function makeExcludedIdsClient(
+  query: () => Promise<{ data: { id: string }[] | null; error: { message: string } | null }>,
+): ExcludedIdsClient {
+  return {
+    from: () => ({ select: () => ({ in: query }) }),
+  } as ExcludedIdsClient
+}
+
 describe("EXCLUDED_EXERCISE_NAMES", () => {
   it("has 23 names from EXISTING_EXERCISE_MAP", () => {
     expect(EXCLUDED_EXERCISE_NAMES).toHaveLength(23)
@@ -19,13 +29,9 @@ describe("EXCLUDED_EXERCISE_NAMES", () => {
 describe("getExcludedExerciseIds", () => {
   it("returns Set of IDs returned by Supabase for the 23 names", async () => {
     const fakeIds = ["id-1", "id-2", "id-3"]
-    const mockSupabase = {
-      from: () => ({
-        select: () => ({
-          in: () => Promise.resolve({ data: fakeIds.map((id) => ({ id })), error: null }),
-        }),
-      }),
-    } as unknown as Parameters<typeof getExcludedExerciseIds>[0]
+    const mockSupabase = makeExcludedIdsClient(() =>
+      Promise.resolve({ data: fakeIds.map((id) => ({ id })), error: null }),
+    )
 
     const result = await getExcludedExerciseIds(mockSupabase)
     expect(result).toBeInstanceOf(Set)
@@ -36,26 +42,18 @@ describe("getExcludedExerciseIds", () => {
   })
 
   it("returns empty Set when Supabase returns no rows", async () => {
-    const mockSupabaseEmpty = {
-      from: () => ({
-        select: () => ({
-          in: () => Promise.resolve({ data: [], error: null }),
-        }),
-      }),
-    } as unknown as Parameters<typeof getExcludedExerciseIds>[0]
+    const mockSupabaseEmpty = makeExcludedIdsClient(() =>
+      Promise.resolve({ data: [], error: null }),
+    )
 
     const result = await getExcludedExerciseIds(mockSupabaseEmpty)
     expect(result.size).toBe(0)
   })
 
   it("throws when Supabase returns an error", async () => {
-    const mockSupabase = {
-      from: () => ({
-        select: () => ({
-          in: () => Promise.resolve({ data: null, error: { message: "Network error" } }),
-        }),
-      }),
-    } as unknown as Parameters<typeof getExcludedExerciseIds>[0]
+    const mockSupabase = makeExcludedIdsClient(() =>
+      Promise.resolve({ data: null, error: { message: "Network error" } }),
+    )
 
     await expect(getExcludedExerciseIds(mockSupabase)).rejects.toThrow("Failed to resolve excluded exercise IDs")
   })

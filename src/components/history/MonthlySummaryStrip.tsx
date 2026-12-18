@@ -1,5 +1,6 @@
 import { getISOWeek, getISOWeekYear } from "date-fns"
 import { useTranslation } from "react-i18next"
+import type { TFunction } from "i18next"
 import type { TrainingDayDense } from "@/types/history"
 
 function countIsoWeeksTouchingMonth(year: number, monthIndex: number): number {
@@ -12,7 +13,7 @@ function countIsoWeeksTouchingMonth(year: number, monthIndex: number): number {
   return keys.size
 }
 
-function formatTotalMinutes(total: number, t: (k: string, o?: Record<string, unknown>) => string): string {
+function formatTotalMinutes(total: number, t: TFunction<"history">): string {
   if (total < 60) return t("summaryMinutesOnly", { count: total })
   const h = Math.floor(total / 60)
   const m = total % 60
@@ -22,7 +23,7 @@ function formatTotalMinutes(total: number, t: (k: string, o?: Record<string, unk
 
 function formatAvgMinutes(
   avg: number,
-  t: (k: string, o?: Record<string, unknown>) => string,
+  t: TFunction<"history">,
 ): string {
   if (!Number.isFinite(avg) || avg <= 0) return "—"
   if (avg < 60) return t("summaryMinutesOnly", { count: Math.round(avg) })

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import * as Sentry from "@sentry/react"
@@ -24,8 +24,8 @@ vi.mock("@/hooks/useTrackEvent", () => ({
   useTrackEvent: () => ({ mutate: trackEventMock }),
 }))
 
-const invokeMock = supabase.functions.invoke as unknown as Mock
-const captureExceptionMock = Sentry.captureException as unknown as Mock
+const invokeMock = vi.mocked(supabase.functions.invoke)
+const captureExceptionMock = vi.mocked(Sentry.captureException)
 
 const PREVIEW_THREAD = {
   thread_id: "thread-pr-1",
@@ -460,10 +460,12 @@ describe("EmbeddedAgentPreviewStep — Confirm flow", () => {
     // server-side `mcp_*` logs.
     await waitFor(() => expect(captureExceptionMock).toHaveBeenCalledTimes(1))
     const callArgs = captureExceptionMock.mock.calls[0]
-    expect(callArgs[1]?.tags).toMatchObject({
-      feature: "embedded-agent",
-      route: "/commit",
-      error_kind: "commit_failed",
+    expect(callArgs[1]).toMatchObject({
+      tags: {
+        feature: "embedded-agent",
+        route: "/commit",
+        error_kind: "commit_failed",
+      },
     })
   })
 })

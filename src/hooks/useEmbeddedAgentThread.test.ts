@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { waitFor } from "@testing-library/react"
 import { renderHookWithProviders } from "@/test/utils"
 import { supabase } from "@/lib/supabase"
@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase", () => ({
   },
 }))
 
-const invokeMock = supabase.functions.invoke as unknown as Mock
+const invokeMock = vi.mocked(supabase.functions.invoke)
 
 beforeEach(() => {
   invokeMock.mockReset()

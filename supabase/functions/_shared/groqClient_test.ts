@@ -69,10 +69,10 @@ Deno.test("callGroqChat: 200 with no content throws ProviderError(empty_response
 
 Deno.test("callGroqChat: responseSchema → strict json_schema response_format, model, auth, system-first", async () => {
   let captured: { url: string; init: RequestInit } | undefined
-  const fetchImpl = ((url: string, init: RequestInit) => {
-    captured = { url, init }
+  const fetchImpl: typeof fetch = (input, init) => {
+    captured = { url: String(input), init: init ?? {} }
     return Promise.resolve(okResponse('{"ok":true}'))
-  }) as unknown as typeof fetch
+  }
 
   const schema = { name: "workout", schema: { type: "object", properties: {} } }
   await callGroqChat(
@@ -99,10 +99,10 @@ Deno.test("callGroqChat: responseSchema → strict json_schema response_format, 
 
 Deno.test("callGroqChat: no responseSchema → no response_format (free-form chat)", async () => {
   let captured: RequestInit | undefined
-  const fetchImpl = ((_url: string, init: RequestInit) => {
-    captured = init
+  const fetchImpl: typeof fetch = (_input, init) => {
+    captured = init ?? {}
     return Promise.resolve(okResponse("free text"))
-  }) as unknown as typeof fetch
+  }
 
   await callGroqChat(
     { systemPrompt: "s", messages: [{ role: "user", content: "hi" }] },
@@ -115,10 +115,10 @@ Deno.test("callGroqChat: no responseSchema → no response_format (free-form cha
 
 Deno.test("callGroqChat: empty systemPrompt → no system message (single-user-turn JSON calls)", async () => {
   let body: { messages: { role: string; content: string }[] } | undefined
-  const fetchImpl = ((_url: string, init: RequestInit) => {
-    body = JSON.parse(init.body as string)
+  const fetchImpl: typeof fetch = (_input, init) => {
+    body = JSON.parse(init?.body as string)
     return Promise.resolve(okResponse('{"ok":true}'))
-  }) as unknown as typeof fetch
+  }
 
   await callGroqChat(
     { systemPrompt: "", messages: [{ role: "user", content: "the whole prompt" }] },
@@ -145,10 +145,10 @@ Deno.test("callGroqChat: an aborted fetch surfaces as ProviderError(timeout)", a
 
 Deno.test("callGroqChat: passes an abort signal to fetch (bounded by its own budget)", async () => {
   let signal: AbortSignal | undefined
-  const fetchImpl = ((_url: string, init: RequestInit) => {
-    signal = init.signal ?? undefined
+  const fetchImpl: typeof fetch = (_input, init) => {
+    signal = init?.signal ?? undefined
     return Promise.resolve(okResponse("ok"))
-  }) as unknown as typeof fetch
+  }
 
   await callGroqChat(
     { systemPrompt: "s", messages: [{ role: "user", content: "hi" }] },

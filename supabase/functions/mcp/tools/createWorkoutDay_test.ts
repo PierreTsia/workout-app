@@ -20,7 +20,6 @@ import {
   assertNotEquals,
   assertStringIncludes,
 } from "https://deno.land/std@0.224.0/assert/mod.ts"
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.103.3"
 import { toolRegistry } from "./registry.ts"
 import { createWorkoutDay } from "./createWorkoutDay.ts"
 
@@ -365,7 +364,7 @@ Deno.test("write produces a workout_days row with locked Quick Workout fields", 
       exercises: [ID_BENCH, ID_PUSHUP],
       dry_run: false,
     },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(
@@ -411,7 +410,7 @@ Deno.test("write produces workout_exercises rows: bare UUID gets defaults, objec
       ],
       dry_run: false,
     },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(
@@ -473,7 +472,7 @@ Deno.test("does not issue any write to the programs table (active program stays 
 
   const result = await createWorkoutDay.handler(
     { label: "Quick Day", exercises: [ID_BENCH], dry_run: false },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(result.isError, undefined, "happy-path call should succeed")
@@ -510,7 +509,7 @@ Deno.test("T163: dry_run Circuit preview includes Circuit header and writes noth
       ],
       dry_run: true,
     },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(result.isError, undefined, JSON.stringify(result.content))
@@ -543,7 +542,7 @@ Deno.test("T163: apply persists exercise_blocks + block_exercises for a Circuit"
       ],
       dry_run: false,
     },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(result.isError, undefined, JSON.stringify(result.content))
@@ -574,7 +573,7 @@ Deno.test("dry_run: true returns rendered prescription lines and writes nothing"
       exercises: [ID_BENCH, ID_PUSHUP],
       dry_run: true,
     },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(
@@ -614,7 +613,7 @@ Deno.test("rejects missing label with structured error", async () => {
 
   const result = await createWorkoutDay.handler(
     { exercises: [ID_BENCH], dry_run: false },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(result.isError, true, "missing label must surface as a tool error")
@@ -629,7 +628,7 @@ Deno.test("rejects empty exercises[] with structured error", async () => {
 
   const result = await createWorkoutDay.handler(
     { label: "Quick Day", exercises: [], dry_run: false },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(result.isError, true, "empty exercises must surface as a tool error")
@@ -649,7 +648,7 @@ Deno.test("rejects > 20 exercises (Quick Workout cap, narrower than create_progr
 
   const result = await createWorkoutDay.handler(
     { label: "Quick Day", exercises: overCap, dry_run: false },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(result.isError, true, "21 exercises must surface as a tool error")
@@ -668,7 +667,7 @@ Deno.test("surfaces invalid UUID via validateDayExercises (not raw Postgres)", a
 
   const result = await createWorkoutDay.handler(
     { label: "Quick Day", exercises: ["not-a-uuid"], dry_run: false },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(result.isError, true, "invalid UUID input must surface as a tool error")
@@ -709,7 +708,7 @@ Deno.test("rolls back the inserted workout_days row when workout_exercises inser
 
   const result = await createWorkoutDay.handler(
     { label: "Quick Push Day", exercises: [ID_BENCH, ID_PUSHUP], dry_run: false },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   // Tool surfaces a structured error to the agent.
@@ -814,7 +813,7 @@ Deno.test("T187: dry_run Cindy echoes AMRAP 20 min + gloss, never naked AMRAP", 
       ],
       dry_run: true,
     },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(result.isError, undefined, JSON.stringify(result.content))
@@ -852,7 +851,7 @@ Deno.test("T187: apply persists AMRAP Circuit with mode, cap_seconds, rounds=1",
       ],
       dry_run: false,
     },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(result.isError, undefined, JSON.stringify(result.content))
@@ -899,7 +898,7 @@ Deno.test("T191: benchmark_slug cindy persists catalog FK and Rx, not caller exe
       ],
       dry_run: false,
     },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
   assertEquals(result.isError, undefined, JSON.stringify(result.content))
 
@@ -938,7 +937,7 @@ Deno.test("T191: unknown benchmark_slug errors and writes nothing", async () => 
       exercises: [{ type: "circuit", benchmark_slug: "not-a-wod" }],
       dry_run: false,
     },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
   assertEquals(result.isError, true)
   const text = JSON.stringify(result.content)
@@ -967,7 +966,7 @@ Deno.test("T191: label Holland coerces to cindy FK and Rx", async () => {
       ],
       dry_run: false,
     },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
   assertEquals(result.isError, undefined, JSON.stringify(result.content))
   const blockInsert = mock.callLog.find(
@@ -999,7 +998,7 @@ Deno.test("T191: generic AMRAP stays jetable (null catalog FK)", async () => {
       ],
       dry_run: false,
     },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
   assertEquals(result.isError, undefined, JSON.stringify(result.content))
   const blockInsert = mock.callLog.find(
@@ -1019,7 +1018,7 @@ Deno.test("T191: dry_run echoes benchmark_slug when linked", async () => {
       exercises: [{ type: "circuit", benchmark_slug: "cindy" }],
       dry_run: true,
     },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
   assertEquals(result.isError, undefined, JSON.stringify(result.content))
   const text = typeof result.content[0] === "object" && "text" in result.content[0]

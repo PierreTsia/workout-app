@@ -10,7 +10,9 @@ export const VISIBILITY_GUARD_MS = 15 * 60 * 1000
  * Computes effective training time in ms, excluding any paused durations.
  */
 export function getEffectiveElapsed(
-  session: Pick<SessionState, "startedAt" | "pausedAt" | "accumulatedPause">,
+  session: Pick<SessionState, "startedAt" | "pausedAt"> & {
+    accumulatedPause?: number
+  },
   now = Date.now(),
 ): number {
   if (!session.startedAt) return 0

@@ -1,15 +1,13 @@
 import { addDays, format } from "date-fns"
 import { enUS, fr } from "date-fns/locale"
+import type { TFunction } from "i18next"
 import {
   isoWeekMonday,
   parseGrainKey,
 } from "@/lib/profile/grain"
 import { MUSCLE_TAXONOMY, type MuscleTaxonomy } from "@/lib/trainingBalance"
 
-type Translate = (
-  key: string,
-  options?: Record<string, string | number>,
-) => string
+type Translate = TFunction<"profile">
 
 const WEEKDAY_I18N: Record<string, string> = {
   Sun: "sun",

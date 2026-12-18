@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next"
+import type { TFunction } from "i18next"
 import { RhythmBarChart } from "@/components/profile/charts/RhythmBarChart"
 import { localizeProfileTick } from "@/components/profile/charts/profileChartData"
 import { MIX_CATEGORIES, type ProfileWindowKind } from "@/lib/profile/window"
@@ -35,7 +36,7 @@ function clusterLabel(
   kind: ProfileWindowKind,
   index: number,
   count: number,
-  translate: (key: string, options?: { n: number }) => string,
+  translate: TFunction<"profile">,
 ): string {
   if (kind === "7") {
     const day = WEEKDAYS[index]
@@ -71,7 +72,7 @@ export function RhythmPresenceChart({
   const labels = hits.map((_, i) => {
     const raw = categories?.[i]
     if (raw != null) return localizeProfileTick(raw, t)
-    return clusterLabel(kind, i, hits.length, (key, options) => t(key, options))
+    return clusterLabel(kind, i, hits.length, t)
   })
 
   if (usesFrequencyBars(kind)) {

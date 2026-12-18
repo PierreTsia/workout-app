@@ -8,6 +8,7 @@ import {
 import { Link } from "react-router-dom"
 import { useAtom, useSetAtom } from "jotai"
 import { useTranslation } from "react-i18next"
+import type { TFunction } from "i18next"
 import { ChevronRight } from "lucide-react"
 import {
   Dialog,
@@ -73,7 +74,7 @@ function CeremonyGrantMeta({
 }: {
   item: UnlockedAchievement
   locale: string
-  t: (key: string, options?: { target?: string; date?: string }) => string
+  t: TFunction<"achievements">
 }) {
   const threshold = coerceNumeric(item.threshold_value)
   const thresholdTarget = Number.isFinite(threshold)

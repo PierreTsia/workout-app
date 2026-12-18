@@ -74,11 +74,11 @@ describe("readPersistedLocale", () => {
   })
 
   it("returns null when localStorage access throws (private mode, sandboxed iframe)", () => {
-    const throwingStorage = {
+    const throwingStorage: Pick<Storage, "getItem"> = {
       getItem: () => {
         throw new Error("SecurityError")
       },
-    } as unknown as Storage
+    }
     expect(readPersistedLocale(throwingStorage)).toBeNull()
   })
 })
