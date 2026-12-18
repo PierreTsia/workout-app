@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { createTestI18n } from "@/test/utils"
 import { MIX_7_CATEGORIES, MIX_7_SERIES, RADAR_CURRENT } from "./fixtures"
 import {
   formatProfileTooltipLabel,
@@ -18,20 +19,7 @@ describe("profileTickInterval", () => {
 })
 
 describe("localizeProfileTick", () => {
-  const fr = (key: string, options?: Record<string, string | number>) => {
-    if (key === "rhythm.weekCurrent") return "S"
-    if (key === "rhythm.weekAgo") return `S-${options?.n}`
-    if (key === "rhythm.week") return `S${options?.n}`
-    if (key === "rhythm.weekday.mon") return "Lun"
-    if (key === "rhythm.month.aug") return "août"
-    if (key === "rhythm.tooltip.weekCaption") {
-      return `${options?.week} · ${options?.span}`
-    }
-    if (key === "rhythm.tooltip.dayCaption") {
-      return `${options?.weekday} ${options?.date}`
-    }
-    return key
-  }
+  const fr = createTestI18n({ lng: "fr" }).getFixedT("fr", "profile")
 
   it("maps English week marks and grain keys to French S-labels", () => {
     expect(localizeProfileTick("W", fr)).toBe("S")
@@ -40,7 +28,7 @@ describe("localizeProfileTick", () => {
     expect(localizeProfileTick("2026-W34", fr)).toBe("S34")
     expect(localizeProfileTick("Mon", fr)).toBe("Lun")
     expect(localizeProfileTick("2026-08-17", fr)).toBe("Lun")
-    expect(localizeProfileTick("2026-08", fr)).toBe("août")
+    expect(localizeProfileTick("2026-08", fr)).toBe("Août")
   })
 
   it("adds the calendar span on a week tooltip", () => {

@@ -1,4 +1,6 @@
-type Translate = (key: string, opts?: Record<string, string | number>) => string
+import type { TFunction } from "i18next"
+
+type Translate = TFunction<"profile">
 
 /** `delta` / `deltaDown` already add + / −. Never interpolate a signed n. */
 export function vsPriorMagnitude(n: string | number): string | number {

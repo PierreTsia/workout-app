@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { createTestI18n } from "@/test/utils"
 import { vsPriorDelta, vsPriorMagnitude } from "./vsPrior"
 
 describe("vsPriorMagnitude", () => {
@@ -12,11 +13,7 @@ describe("vsPriorMagnitude", () => {
 })
 
 describe("vsPriorDelta", () => {
-  const t = (key: string, opts?: Record<string, string | number>) => {
-    if (key === "pulse.deltaEven") return "even vs prior"
-    if (key === "pulse.deltaDown") return `-${opts?.n} vs prior`
-    return `+${opts?.n} vs prior`
-  }
+  const t = createTestI18n().getFixedT("en", "profile")
 
   it("interpolates the absolute magnitude into the signed copy", () => {
     expect(vsPriorDelta(t, -3).label).toBe("-3 vs prior")
