@@ -15,10 +15,11 @@ export function useCycleStats(
       })
       if (error) throw error
 
-      const raw = data as Record<string, unknown> | null
-      if (!raw || raw.error) return null
+      const raw: unknown = data
+      if (!raw || typeof raw !== "object") return null
+      if ((raw as Record<string, unknown>).error) return null
 
-      return raw as unknown as CycleStats
+      return raw as CycleStats
     },
     enabled: !!cycleId,
   })

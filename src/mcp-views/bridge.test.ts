@@ -12,10 +12,13 @@ function fakeWindow() {
     parent: { postMessage: (message: Record<string, unknown>) => posted.push(message) },
   }
   const emit = (data: unknown) => listeners.forEach((callback) => callback({ data } as MessageEvent))
-  return { win: win as unknown as Window, posted, emit }
+  return { win, posted, emit }
 }
 
-const connect = (win: Window, extra: Record<string, unknown> = {}) =>
+const connect = (
+  win: Parameters<typeof connectAppBridge>[0],
+  extra: Record<string, unknown> = {},
+) =>
   connectAppBridge(win, { appInfo: { name: 'x', version: '1' }, onToolResult: vi.fn(), ...extra })
 
 describe("MCP Apps view bridge", () => {

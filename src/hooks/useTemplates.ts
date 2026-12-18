@@ -12,9 +12,10 @@ export function useTemplates() {
           "id, name, description, min_days, max_days, primary_goal, experience_tags, template_days(id, template_id, day_label, day_number, muscle_focus, sort_order, template_exercises(id, template_day_id, exercise_id, sets, rep_range, rest_seconds, sort_order, exercise:exercises(*)))",
         )
         .order("name")
+        .returns<ProgramTemplate[]>()
 
       if (error) throw error
-      return data as unknown as ProgramTemplate[]
+      return data ?? []
     },
   })
 }

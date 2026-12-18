@@ -122,7 +122,7 @@ describe("completedExerciseIdsAtom", () => {
   })
   it("returns empty set when the persisted session has no setsData (#695)", () => {
     const store = createStore()
-    store.set(sessionAtom, {
+    const persistedSession: Omit<SessionState, "setsData"> = {
       currentDayId: "day-1",
       activeDayId: "day-1",
       exerciseIndex: 0,
@@ -132,7 +132,8 @@ describe("completedExerciseIdsAtom", () => {
       pausedAt: null,
       accumulatedPause: 0,
       cycleId: null,
-    } as unknown as SessionState)
+    }
+    store.set(sessionAtom, persistedSession as SessionState)
 
     const completed = store.get(completedExerciseIdsAtom)
     expect(completed.size).toBe(0)

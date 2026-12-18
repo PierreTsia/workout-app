@@ -32,10 +32,10 @@ Deno.test("callChatGroq: returns the model text as ChatModelOutput", async () =>
 
 Deno.test("callChatGroq: forwards system prompt + full transcript with thread roles preserved", async () => {
   let body: { messages: { role: string; content: string }[] } | undefined
-  const fetchImpl = ((_url: string, init: RequestInit) => {
-    body = JSON.parse(init.body as string)
+  const fetchImpl: typeof fetch = (_input, init) => {
+    body = JSON.parse(init?.body as string)
     return Promise.resolve(okResponse("ok"))
-  }) as unknown as typeof fetch
+  }
 
   await callChatGroq(
     makeInput({

@@ -23,9 +23,10 @@ export function useExerciseLibrary() {
         .select(SLIM_EXERCISE_SELECT)
         .order("muscle_group")
         .order("name")
+        .returns<ExerciseListItem[]>()
 
       if (error) throw error
-      return (data ?? []) as unknown as ExerciseListItem[]
+      return data ?? []
     },
     enabled: !!user,
     staleTime: STALE_MS,

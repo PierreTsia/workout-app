@@ -20,6 +20,10 @@ import type {
   ConstraintOverrides,
 } from "./prompt/index.ts"
 
+// Draft args as the handler forwards them to MCP — `dry_run` is added by the
+// /draft and /commit routes before the call.
+type McpArgs = DraftArgs & { dry_run: boolean }
+
 // ---------- factories ----------
 
 function makeStubBundle(
@@ -104,7 +108,7 @@ interface DepsCalls {
     thread: Thread
     constraintOverrides?: { daysPerWeek?: number; duration?: number; equipmentCategory?: string; goal?: string }
   }>
-  callMcp: Array<{ args: DraftArgs }>
+  callMcp: Array<{ args: McpArgs }>
   setLastPreview: Array<{ thread: Thread; preview: LastPreview }>
   setStatusToPreviewReady: Array<{ thread: Thread }>
   bumpDraftCount24h: Array<{ thread: Thread }>
@@ -144,7 +148,7 @@ interface DepsOverrides {
     profile: UserContextProfile
     constraintOverrides?: { daysPerWeek?: number; duration?: number; equipmentCategory?: string; goal?: string }
   }) => Promise<DraftResult>
-  callMcp?: (args: DraftArgs) => Promise<CallMcpToolResult>
+  callMcp?: (args: McpArgs) => Promise<CallMcpToolResult>
   setLastPreview?: (thread: Thread, preview: LastPreview) => Promise<void>
   setStatusToPreviewReady?: (thread: Thread) => Promise<void>
   bumpDraftCount24h?: (thread: Thread) => Promise<void>
@@ -301,7 +305,7 @@ function makeDeps(overrides: DepsOverrides = {}) {
             },
           } as DraftResult)
     },
-    callMcp: async (args: DraftArgs) => {
+    callMcp: async (args: McpArgs) => {
       calls.callMcp.push({ args })
       return overrides.callMcp
         ? await overrides.callMcp(args)
@@ -984,7 +988,7 @@ Deno.test("POST /draft happy path: invokes MCP create_program with dry_run, pers
 
   // MCP was called with dry_run: true and the args produced by runDraftStep.
   assertEquals(calls.callMcp.length, 1)
-  const mcpArgsAny = calls.callMcp[0].args as unknown as Record<string, unknown>
+  const mcpArgsAny = { ...calls.callMcp[0].args }
   assertEquals(mcpArgsAny.name, "Hypertrophy — 4 days/wk")
 
   // Persistence side effects fired in order.
@@ -1003,7 +1007,7 @@ Deno.test("POST /draft passes dry_run:true to MCP (locked — never persist from
     callMcp: async (args) => {
       // The route augments draftArgs with dry_run before calling MCP.
       // We capture that here to assert the safety guard is in place.
-      mcpReceivedDryRun = (args as unknown as Record<string, unknown>).dry_run
+      mcpReceivedDryRun = { ...args }.dry_run
       return { ok: true, value: { content: [{ type: "text", text: "{}" }] } }
     },
   })
@@ -1320,7 +1324,7 @@ Deno.test("POST /commit happy path: MCP dry_run:false, status → committed, sum
   const { deps, calls } = makeDeps({
     getActiveThread: async () => active,
     callMcp: async (args) => {
-      mcpReceived = args as unknown as Record<string, unknown>
+      mcpReceived = { ...args }
       return makeMcpCommitOk("prog-123")
     },
   })
@@ -1683,7 +1687,7 @@ Deno.test("POST /thread { open, additional_program } (resumed with bundle presen
     id: "thread-ap-resumed",
     user_id: "user-1",
     purpose: "additional_program",
-    bundle_context: existingBundle as unknown as Record<string, unknown>,
+    bundle_context: existingBundle,
   })
   const { deps, calls } = makeDeps({
     getOrCreateActiveThread: async () => ({ thread: resumed, resumed: true }),
@@ -1808,7 +1812,7 @@ function activeAdditionalProgramThread(overrides: Partial<Thread> = {}): Thread 
     id: "thread-ap-active",
     purpose: "additional_program",
     status: "open",
-    bundle_context: makeStubBundle() as unknown as Record<string, unknown>,
+    bundle_context: makeStubBundle(),
     ...overrides,
   })
 }
@@ -2144,7 +2148,7 @@ Deno.test("E2E server-side: open → send (accepted signal w/ motivation+overrid
   // the bundle that /open just persisted (the real DB would do this for us).
   currentThread = {
     ...currentThread,
-    bundle_context: makeStubBundle() as unknown as Record<string, unknown>,
+    bundle_context: makeStubBundle(),
   }
 
   // 2) /send accepts the ready signal — persists motivation + overrides.

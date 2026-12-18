@@ -69,7 +69,7 @@ vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }))
 
-const TEST_USER = { id: "uid-1", email: "test@example.com" } as unknown as User
+const TEST_USER = { id: "uid-1", email: "test@example.com" } as User
 
 const TOKEN_A: PersonalAccessToken = {
   id: "pat-a",

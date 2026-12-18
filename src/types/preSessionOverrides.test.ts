@@ -100,10 +100,10 @@ describe("serializePreSessionPatch / deserializePreSessionPatch", () => {
     // undefined would contradict the type every consumer relies on.
     const { exercise: _dropped, ...legacyRow } = fakeRow("legacy")
     const legacy = {
-      deletedIds: [],
+      deletedIds: [] as string[],
       swappedRows: [["r1", legacyRow]],
       addedRows: [legacyRow],
-    } as unknown as ReturnType<typeof serializePreSessionPatch>
+    } as ReturnType<typeof serializePreSessionPatch>
 
     const back = deserializePreSessionPatch(legacy)
 

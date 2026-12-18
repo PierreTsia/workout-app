@@ -135,14 +135,16 @@ describe("glSkin — named GymLogic skin", () => {
     // The skin is an *overlay* (ADR 0022): corrupting the default's pinned slots must
     // not leak into the resolved GL palette, or the app↔view parity would still depend
     // on the heart default's values.
-    const skin = JSON.parse(skinJson) as unknown as TokensDocument
+    const skin = JSON.parse(skinJson) as TokensDocument
     const neutralised = JSON.parse(
       readFileSync(require.resolve("@nomosui/react/tokens/tokens.json"), "utf8"),
-    ) as unknown as { semantic: { color: { primary: { $value: Record<string, string> } } } }
+    ) as TokensDocument & {
+      semantic: { color: { primary: { $value: Record<string, string> } } }
+    }
     for (const mode of ["dark", "light"]) {
       neutralised.semantic.color.primary.$value[mode] = "0 0% 0%"
     }
-    const css = renderCss(resolveSkin(neutralised as unknown as TokensDocument, skin))
+    const css = renderCss(resolveSkin(neutralised, skin))
     expect(css).toMatch(/--nomos-color-primary: 174 100% 39%/)
     expect(css).not.toMatch(/--nomos-color-primary: 0 0% 0%/)
   })

@@ -39,7 +39,9 @@ export function detectLocale(
   return normalizeLocale(language) ?? "en"
 }
 
-export function readPersistedLocale(storage: Storage): PersistedLocale | null {
+export function readPersistedLocale(
+  storage: Pick<Storage, "getItem">,
+): PersistedLocale | null {
   let raw: string | null
   try {
     raw = storage.getItem("locale")

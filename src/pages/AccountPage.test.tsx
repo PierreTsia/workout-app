@@ -82,7 +82,7 @@ vi.mock("@/lib/releaseVersion", async (importOriginal) => {
   }
 })
 
-const TEST_USER = { id: "uid-1", email: "test@example.com" } as unknown as User
+const TEST_USER = { id: "uid-1", email: "test@example.com" } as User
 
 function renderPage() {
   const result = renderWithProviders(<AccountPage />)

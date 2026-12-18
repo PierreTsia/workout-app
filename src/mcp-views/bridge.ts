@@ -48,8 +48,22 @@ type Pending = {
   timer: ReturnType<typeof setTimeout>
 }
 
+/**
+ * The minimal `window` surface the bridge uses. `Window` satisfies it, and a test
+ * can pass a lightweight stub without implementing the whole `Window` interface.
+ */
+type BridgeHostWindow = {
+  addEventListener(
+    type: string,
+    listener: (event: MessageEvent) => void,
+  ): void
+  parent: {
+    postMessage(message: Record<string, unknown>, targetOrigin: string): void
+  }
+}
+
 export function connectAppBridge(
-  win: Window,
+  win: BridgeHostWindow,
   { appInfo, onToolResult, onHostContext, observeSize, requestTimeoutMs }: AppBridgeOptions,
 ): AppBridge {
   const pending = new Map<number, Pending>()

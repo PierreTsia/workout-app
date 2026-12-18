@@ -58,7 +58,7 @@ function makeCatalogMock(opts: CatalogMockOpts): {
       return builder
     },
   }
-  return { calls, inCalls, client: client as unknown as CatalogClientArg }
+  return { calls, inCalls, client: client as never }
 }
 
 interface ProfileMockOpts {
@@ -83,7 +83,7 @@ function makeProfileMock(opts: ProfileMockOpts): { client: ProfileClientArg; cal
       return builder
     },
   }
-  return { calls, client: client as unknown as ProfileClientArg }
+  return { calls, client: client as never }
 }
 
 interface HistoryMockOpts {
@@ -116,7 +116,7 @@ function makeHistoryMock(opts: HistoryMockOpts): { client: HistoryClientArg; cal
       return builder
     },
   }
-  return { calls, client: client as unknown as HistoryClientArg }
+  return { calls, client: client as never }
 }
 
 // ---------------------------------------------------------------------------

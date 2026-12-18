@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, waitFor } from "@testing-library/react"
 import { renderHookWithProviders } from "@/test/utils"
 import { supabase } from "@/lib/supabase"
@@ -28,7 +28,7 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { from: vi.fn() },
 }))
 
-const fromMock = supabase.from as unknown as Mock
+const fromMock = vi.mocked(supabase.from)
 
 const PROFILE: UserProfile = {
   user_id: "u1",
@@ -71,7 +71,7 @@ function setupSupabase(opts: {
 }) {
   fromMock.mockImplementation((table: string) => {
     if (table === "user_profiles") {
-      return chain(Promise.resolve({ data: opts.profile, error: null }))
+      return chain(Promise.resolve({ data: opts.profile, error: null })) as never
     }
     if (table === "embedded_agent_threads") {
       return chain(
@@ -85,7 +85,7 @@ function setupSupabase(opts: {
             : null,
           error: null,
         }),
-      )
+      ) as never
     }
     throw new Error(`unexpected supabase.from('${table}')`)
   })
@@ -178,7 +178,7 @@ describe("useOnboardingResume", () => {
   it("reports isLoading=true while the queries are in flight (so OnboardingPage can render a spinner instead of flashing 'welcome')", async () => {
     // Never resolve to keep the queries pending — we only want to assert the
     // loading state, not the final value.
-    fromMock.mockImplementation(() => chain(new Promise(() => {})))
+    fromMock.mockImplementation(() => chain(new Promise<never>(() => {})) as never)
 
     const { result, store } = renderHookWithProviders(() => useOnboardingResume())
     act(() => { store.set(authAtom, AUTHED_USER as never) })

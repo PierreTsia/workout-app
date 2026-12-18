@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, waitFor } from "@testing-library/react"
 import { renderHookWithProviders } from "@/test/utils"
 import { supabase } from "@/lib/supabase"
@@ -26,7 +26,7 @@ function builder() {
 
 vi.mock("@/lib/supabase", () => ({ supabase: { from: vi.fn() } }))
 
-const fromMock = supabase.from as unknown as Mock
+const fromMock = vi.mocked(supabase.from)
 
 beforeEach(() => {
   calls.length = 0
@@ -34,7 +34,7 @@ beforeEach(() => {
   fromMock.mockReset()
   fromMock.mockImplementation((table: string) => {
     calls.push({ method: "from", args: [table] })
-    return builder()
+    return builder() as never
   })
 })
 

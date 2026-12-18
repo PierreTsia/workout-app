@@ -506,7 +506,7 @@ function extractPreviewArgs(lastPreview: Record<string, unknown> | null): Previe
   if (!args || typeof args !== "object") return null
   const a = args as Record<string, unknown>
   if (typeof a.name !== "string" || !Array.isArray(a.days)) return null
-  return a as unknown as PreviewArgs
+  return { ...a, name: a.name, days: a.days as PreviewArgs["days"] }
 }
 
 /**
@@ -790,7 +790,7 @@ async function buildSendSystemPrompt(
   return buildSystemPromptFor({
     purpose: "additional_program",
     locale,
-    bundle: thread.bundle_context as unknown as AdditionalProgramBundle,
+    bundle: thread.bundle_context!,
   })
 }
 
@@ -1113,7 +1113,9 @@ async function handleOpen(
   }
 
   if (purpose === "additional_program") {
-    responseBody.bundle_summary = buildBundleSummary(thread.bundle_context)
+    responseBody.bundle_summary = buildBundleSummary(
+      thread.bundle_context ? { ...thread.bundle_context } : null,
+    )
   }
 
   return Response.json(responseBody, { status: 200 })
@@ -1156,7 +1158,7 @@ async function resolveBundleOnOpen(
     return {
       thread: {
         ...thread,
-        bundle_context: bundle as unknown as Record<string, unknown>,
+        bundle_context: bundle,
       },
     }
   } catch (err) {

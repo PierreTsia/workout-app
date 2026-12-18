@@ -24,7 +24,7 @@ type Handler = (
   supabase: unknown,
 ) => Promise<{ isError?: boolean; structuredContent?: unknown }>
 
-const call = applyProgramPatch.handler as unknown as Handler
+const call: Handler = applyProgramPatch.handler as never
 
 const makeSupabase = (userId: string) => ({
   auth: { getUser: async () => ({ data: { user: { id: userId } }, error: null }) },

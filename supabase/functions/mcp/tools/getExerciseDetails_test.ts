@@ -18,7 +18,6 @@ import {
   assertNotEquals,
   assertStringIncludes,
 } from "https://deno.land/std@0.224.0/assert/mod.ts"
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.103.3"
 import { toolRegistry } from "./registry.ts"
 import { getExerciseDetails } from "./getExerciseDetails.ts"
 
@@ -163,7 +162,7 @@ Deno.test("get_exercise_details is registered as a read-only idempotent tool", (
 Deno.test("missing exercise_id returns the required-id message and no DB call", async () => {
   const mock = makeMock()
 
-  const result = await getExerciseDetails.handler({}, mock as unknown as SupabaseClient)
+  const result = await getExerciseDetails.handler({}, mock as never)
 
   assertEquals(result.isError, true, "missing id must surface as a tool error")
   assertEquals(
@@ -187,7 +186,7 @@ Deno.test("malformed exercise_id returns the frozen verbatim format message", as
 
   const result = await getExerciseDetails.handler(
     { exercise_id: "kroc-row-id" },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(result.isError, true, "malformed id must surface as a tool error")
@@ -213,7 +212,7 @@ Deno.test("valid UUID with no matching row returns Exercise not found", async ()
 
   const result = await getExerciseDetails.handler(
     { exercise_id: missingId },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(result.isError, true, "missing row must surface as a tool error")
@@ -233,7 +232,7 @@ Deno.test("valid UUID with a matching row renders formatted exercise details", a
 
   const result = await getExerciseDetails.handler(
     { exercise_id: ID_KROC },
-    mock as unknown as SupabaseClient,
+    mock as never,
   )
 
   assertEquals(

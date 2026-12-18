@@ -136,7 +136,7 @@ export const getProgramDetails: ToolDefinition = {
       }
     }
 
-    const program = data as unknown as ProgramRow
+    const program: ProgramRow = data as never
     const days = (program.workout_days ?? [])
       .slice()
       .sort((a, b) => a.sort_order - b.sort_order)

@@ -35,7 +35,7 @@ export type SessionSetRowDuration = {
 export type SessionSetRow = SessionSetRowReps | SessionSetRowDuration
 
 export function migrateSessionSetsData(
-  setsData: Record<string, unknown[]>,
+  setsData?: Record<string, unknown[]> | null,
 ): Record<string, SessionSetRow[]> {
   const out: Record<string, SessionSetRow[]> = {}
   for (const [k, rows] of Object.entries(setsData ?? {})) {
@@ -78,7 +78,7 @@ export function normalizeSessionSetRow(raw: unknown): SessionSetRow {
 }
 
 export function resolveTargetSecondsForRow(
-  row: WorkoutExercise,
+  row: Omit<WorkoutExercise, "reps"> & { reps?: string | null },
   lib: ExerciseListItem | undefined,
 ): number {
   const fromTemplate = row.target_duration_seconds
@@ -89,7 +89,7 @@ export function resolveTargetSecondsForRow(
 }
 
 export function buildInitialSetRowsForExercise(
-  row: WorkoutExercise,
+  row: Omit<WorkoutExercise, "reps"> & { reps: string | null },
   lib: ExerciseListItem | undefined,
   displayWeight: string,
 ): SessionSetRow[] {
